@@ -3,139 +3,552 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SimSiyaset v2.1</title>
+    <title>SimSiyaset v2.2</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #121212; color: #fff; display: flex; height: 100vh; overflow: hidden; }
+        :root {
+            --bg-deep: #0b0f14;
+            --bg-main: #111827;
+            --bg-card: #1a2332;
+            --bg-card-hover: #1f2a3c;
+            --bg-elevated: #243044;
+            --border: #2d3a4f;
+            --border-light: #3a4a63;
+            --accent: #22c55e;
+            --accent-dim: #16a34a;
+            --accent-glow: rgba(34, 197, 94, 0.25);
+            --blue: #3b82f6;
+            --orange: #f59e0b;
+            --red: #ef4444;
+            --text: #e5e7eb;
+            --text-muted: #9ca3af;
+            --text-dim: #6b7280;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 20px rgba(0,0,0,0.35);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
 
-        #navbar { width: 240px; background-color: #1e1e1e; border-right: 2px solid #333; display: flex; flex-direction: column; overflow-y: auto; }
-        #navbar .brand { padding: 15px; font-size: 16px; font-weight: bold; color: #4caf50; border-bottom: 1px solid #333; text-align: center; }
-        .nav-btn { background: none; border: none; color: #aaa; padding: 12px 15px; text-align: left; font-size: 13px; cursor: pointer; border-bottom: 1px solid #2a2a2a; }
-        .nav-btn:hover, .nav-btn.active { background-color: #2c2c2c; color: #4caf50; border-left: 4px solid #4caf50; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); }
+        body {
+            background: var(--bg-deep);
+            background-image:
+                radial-gradient(ellipse at 20% 0%, rgba(34,197,94,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(59,130,246,0.06) 0%, transparent 45%);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
 
-        #main-container { flex: 1; display: flex; flex-direction: column; position: relative; }
-        #top-bar { background-color: #1e1e1e; padding: 6px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; font-size: 12px; flex-wrap: wrap; gap: 8px; }
-        .tab-content { display: none; flex: 1; padding: 20px; overflow-y: auto; }
-        .tab-content.active { display: flex; flex-direction: column; gap: 15px; }
+        /* ===== NAVBAR ===== */
+        #navbar {
+            width: 230px;
+            background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        #navbar .brand {
+            padding: 18px 16px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+            letter-spacing: 0.3px;
+            background: rgba(34,197,94,0.05);
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 11px 16px;
+            text-align: left;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid transparent;
+            transition: all 0.18s ease;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-btn:hover {
+            background: rgba(34,197,94,0.08);
+            color: var(--text);
+        }
+        .nav-btn.active {
+            background: rgba(34,197,94,0.12);
+            color: var(--accent);
+            border-left-color: var(--accent);
+            font-weight: 600;
+        }
 
-        .energy-container { width: 100px; background-color: #333; border-radius: 10px; height: 12px; overflow: hidden; display: inline-block; vertical-align: middle; }
-        .energy-bar { height: 100%; background-color: #4caf50; width: 100%; transition: width 0.3s ease; }
+        /* ===== MAIN ===== */
+        #main-container { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; }
+
+        #top-bar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 8px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+            z-index: 10;
+        }
+        #top-bar strong { color: var(--text-muted); font-weight: 500; margin-right: 4px; }
+
+        .tab-content { display: none; flex: 1; padding: 18px 20px; overflow-y: auto; }
+        .tab-content.active { display: flex; flex-direction: column; gap: 14px; }
+
+        /* ===== ENERGY ===== */
+        .energy-container {
+            width: 90px;
+            background: #1e293b;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            border: 1px solid var(--border);
+        }
+        .energy-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #16a34a, #4ade80);
+            width: 100%;
+            transition: width 0.35s ease;
+            border-radius: 20px;
+        }
 
         .battery-btn {
-            background: none; border: 2px solid #4caf50; color: #4caf50; border-radius: 6px;
-            padding: 2px 6px; cursor: pointer; font-size: 16px; vertical-align: middle;
-            transition: all 0.2s; position: relative;
+            background: rgba(34,197,94,0.1);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            border-radius: 8px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-size: 14px;
+            vertical-align: middle;
+            transition: all 0.2s;
+            position: relative;
         }
-        .battery-btn:hover { background: #4caf50; color: #fff; }
-        .battery-btn:disabled { border-color: #555; color: #555; cursor: not-allowed; background: none; }
-        .battery-btn .battery-timer { font-size: 9px; position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #ff9800; }
+        .battery-btn:hover { background: var(--accent); color: #0b0f14; box-shadow: 0 0 12px var(--accent-glow); }
+        .battery-btn:disabled { border-color: #475569; color: #64748b; cursor: not-allowed; background: transparent; box-shadow: none; }
+        .battery-btn .battery-timer {
+            font-size: 9px;
+            position: absolute;
+            bottom: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            color: var(--orange);
+        }
 
-        .card { background-color: #242424; padding: 15px; border-radius: 8px; border: 1px solid #383838; }
-        .card h3 { border-bottom: 1px solid #444; padding-bottom: 8px; margin-bottom: 12px; color: #4caf50; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
-        
-        button { background-color: #4caf50; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
-        button:hover { background-color: #45a049; }
-        button.secondary { background-color: #2196F3; }
-        button.warning { background-color: #ff9800; }
-        button.danger { background-color: #f44336; }
-        button:disabled { background-color: #555 !important; cursor: not-allowed; }
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--bg-card);
+            padding: 16px 18px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .card:hover { border-color: var(--border-light); }
+        .card h3 {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 0.2px;
+        }
 
-        input, select, textarea { width: 100%; padding: 8px; margin: 4px 0 10px 0; background-color: #333; color: white; border: 1px solid #555; border-radius: 4px; font-size: 12px; }
-        .avatar { width: 35px; height: 35px; object-fit: cover; border-radius: 50%; border: 2px solid #4caf50; vertical-align: middle; }
-        
-        .news-item, .chat-box, .logs-box { background-color: #2d2d2d; border: 1px solid #444; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-        .msg-item { padding: 6px; border-bottom: 1px solid #333; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
-        .msg-item.private { background: #1a2a3a; border-left: 3px solid #2196F3; border-radius: 4px; }
-        .list-item { display: flex; justify-content: space-between; align-items: center; background: #2a2a2a; padding: 8px 12px; margin-bottom: 6px; border-radius: 6px; font-size: 13px; flex-wrap: wrap; gap: 6px; }
-        .log-item { padding: 4px 0; border-bottom: 1px solid #3d3d3d; font-size: 11px; color: #bbb; }
+        /* ===== BUTTONS ===== */
+        button {
+            background: linear-gradient(180deg, #22c55e, #16a34a);
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.18s ease;
+            box-shadow: 0 2px 8px rgba(34,197,94,0.25);
+        }
+        button:hover {
+            background: linear-gradient(180deg, #4ade80, #22c55e);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(34,197,94,0.35);
+        }
+        button:active { transform: translateY(0); }
+        button.secondary {
+            background: linear-gradient(180deg, #3b82f6, #2563eb);
+            box-shadow: 0 2px 8px rgba(59,130,246,0.25);
+        }
+        button.secondary:hover {
+            background: linear-gradient(180deg, #60a5fa, #3b82f6);
+            box-shadow: 0 4px 14px rgba(59,130,246,0.35);
+        }
+        button.warning {
+            background: linear-gradient(180deg, #f59e0b, #d97706);
+            box-shadow: 0 2px 8px rgba(245,158,11,0.25);
+        }
+        button.warning:hover {
+            background: linear-gradient(180deg, #fbbf24, #f59e0b);
+            box-shadow: 0 4px 14px rgba(245,158,11,0.35);
+        }
+        button.danger {
+            background: linear-gradient(180deg, #ef4444, #dc2626);
+            box-shadow: 0 2px 8px rgba(239,68,68,0.25);
+        }
+        button.danger:hover {
+            background: linear-gradient(180deg, #f87171, #ef4444);
+            box-shadow: 0 4px 14px rgba(239,68,68,0.35);
+        }
+        button:disabled {
+            background: #334155 !important;
+            cursor: not-allowed;
+            box-shadow: none !important;
+            transform: none !important;
+            opacity: 0.6;
+        }
 
-        .id-badge { background: #333; color: #4caf50; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 11px; }
+        /* ===== INPUTS ===== */
+        input, select, textarea {
+            width: 100%;
+            padding: 9px 12px;
+            margin: 4px 0 10px 0;
+            background: #0f172a;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        textarea { min-height: 80px; resize: vertical; }
 
+        .avatar {
+            width: 34px; height: 34px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            vertical-align: middle;
+            box-shadow: 0 0 0 2px rgba(34,197,94,0.15);
+        }
+
+        /* ===== LISTS & BOXES ===== */
+        .news-item, .chat-box, .logs-box {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+        }
+        .msg-item {
+            padding: 8px 6px;
+            border-bottom: 1px solid rgba(45,58,79,0.6);
+            font-size: 12.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .msg-item.private {
+            background: rgba(59,130,246,0.08);
+            border-left: 3px solid var(--blue);
+            border-radius: 6px;
+            padding-left: 10px;
+        }
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            padding: 10px 14px;
+            margin-bottom: 7px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            flex-wrap: wrap;
+            gap: 8px;
+            border: 1px solid var(--border);
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .list-item:hover { border-color: var(--border-light); background: #132033; }
+        .log-item {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(45,58,79,0.5);
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .id-badge {
+            background: #0f172a;
+            color: var(--accent);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-family: ui-monospace, monospace;
+            font-size: 11px;
+            border: 1px solid rgba(34,197,94,0.25);
+        }
+
+        /* ===== TOAST ===== */
         #custom-toast {
-            position: absolute; bottom: 20px; right: 20px;
-            background-color: #2e7d32; color: #fff; padding: 12px 20px;
-            border-radius: 6px; border-left: 5px solid #81c784;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 9999; display: none; font-size: 13px; font-weight: bold;
-            max-width: 350px;
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: linear-gradient(135deg, #166534, #15803d);
+            color: #fff;
+            padding: 13px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #4ade80;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+            z-index: 9999;
+            display: none;
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 360px;
+            animation: toastIn 0.3s ease;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        .worker-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-        .worker-tag { background: #333; padding: 2px 8px; border-radius: 10px; font-size: 10px; color: #ccc; }
-        .worker-tag.me { background: #1b5e20; color: #fff; }
+        .worker-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+        .worker-tag {
+            background: #1e293b;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        .worker-tag.me {
+            background: rgba(34,197,94,0.15);
+            color: var(--accent);
+            border-color: rgba(34,197,94,0.4);
+        }
 
-        .upgrade-info { font-size: 11px; color: #888; margin-top: 4px; }
+        .upgrade-info { font-size: 11.5px; color: var(--text-dim); margin-top: 6px; }
 
-        .private-badge { background: #2196F3; color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 9px; margin-left: 4px; }
-        .mention { color: #4caf50; font-weight: bold; }
+        .private-badge {
+            background: var(--blue);
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10px;
+            margin-right: 6px;
+            font-weight: 600;
+        }
+        .mention { color: var(--accent); font-weight: 600; }
 
-        .mqtt-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
-        .mqtt-dot { width: 8px; height: 8px; border-radius: 50%; background: #f44336; display: inline-block; }
-        .mqtt-dot.connected { background: #4caf50; }
-        .mqtt-dot.connecting { background: #ff9800; }
+        .mqtt-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+        .mqtt-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--red);
+            display: inline-block;
+            box-shadow: 0 0 6px rgba(239,68,68,0.5);
+        }
+        .mqtt-dot.connected {
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(34,197,94,0.6);
+        }
+        .mqtt-dot.connecting {
+            background: var(--orange);
+            box-shadow: 0 0 6px rgba(245,158,11,0.5);
+            animation: pulse 1s infinite;
+        }
 
         #calendar-widget {
-            display: flex; align-items: center; gap: 10px;
-            background: #2a2a2a; padding: 4px 12px; border-radius: 8px;
-            border: 1px solid #444; font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f172a;
+            padding: 5px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-size: 12px;
         }
-        #calendar-widget .date-part { color: #4caf50; font-weight: bold; }
-        #calendar-widget .time-part { color: #ff9800; font-weight: bold; font-family: monospace; }
-        #calendar-widget .election-warning { color: #f44336; font-weight: bold; animation: pulse 1s infinite; }
-        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
-        .day-name { color: #aaa; font-size: 11px; }
+        #calendar-widget .date-part { color: var(--accent); font-weight: 700; }
+        #calendar-widget .time-part { color: var(--orange); font-weight: 700; font-family: ui-monospace, monospace; }
+        #calendar-widget .election-warning { color: var(--red); font-weight: 700; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+        .day-name { color: var(--text-muted); font-size: 11px; }
 
-        .loan-card { background: #2d2d2d; padding: 12px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #ff9800; }
-        .loan-card.paid { border-left-color: #4caf50; opacity: 0.7; }
-        .loan-stats { display: flex; gap: 15px; flex-wrap: wrap; font-size: 12px; margin-top: 6px; }
-        .loan-stats span { color: #bbb; }
-        .loan-stats strong { color: #fff; }
-
-        .treasury-stat { display: inline-block; margin-right: 20px; }
+        .loan-card {
+            background: #0f172a;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            border-left: 4px solid var(--orange);
+            border: 1px solid var(--border);
+            border-left-width: 4px;
+        }
+        .loan-card.paid { border-left-color: var(--accent); opacity: 0.75; }
+        .loan-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin-top: 6px; }
+        .loan-stats span { color: var(--text-muted); }
+        .loan-stats strong { color: var(--text); }
 
         .salary-display {
-            background: #1a3a1a; border: 1px solid #4caf50; border-radius: 6px;
-            padding: 8px 12px; margin: 8px 0; font-size: 13px;
+            background: rgba(34,197,94,0.08);
+            border: 1px solid rgba(34,197,94,0.3);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin: 10px 0;
+            font-size: 13px;
         }
-        .salary-display strong { color: #4caf50; }
+        .salary-display strong { color: var(--accent); }
         .salary-input-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-        .salary-input-row input { margin: 0; width: 150px; }
+        .salary-input-row input { margin: 0; width: 140px; }
 
+        /* ===== STOCKS ===== */
         .stock-card {
-            background: #2d2d2d; padding: 14px; border-radius: 8px; margin-bottom: 10px;
-            border-left: 4px solid #4caf50;
+            background: #0f172a;
+            padding: 14px 16px;
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            transition: border-color 0.2s;
         }
+        .stock-card:hover { border-color: var(--border-light); }
         .stock-card .stock-header {
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
             margin-bottom: 8px;
         }
-        .stock-card .stock-name { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
-        .stock-card .stock-price { font-size: 15px; color: #ff9800; font-weight: bold; }
+        .stock-card .stock-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+        .stock-card .stock-price { font-size: 15px; color: var(--orange); font-weight: 700; }
         .stock-card .stock-change { font-size: 12px; margin-left: 6px; }
-        .stock-card .stock-meta { font-size: 11px; color: #aaa; margin-bottom: 8px; }
+        .stock-card .stock-meta { font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px; }
         .stock-card .stock-meta span { margin-right: 12px; }
-        .stock-card .stock-owned { font-size: 12px; color: #4caf50; margin-bottom: 8px; }
+        .stock-card .stock-owned { font-size: 12.5px; color: var(--accent); margin-bottom: 8px; }
 
         .stock-trade-row {
-            display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-            background: #1e1e1e; padding: 10px; border-radius: 6px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: #0b1220;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
         }
-        .stock-trade-row input { width: 90px; margin: 0; }
+        .stock-trade-row input { width: 85px; margin: 0; }
         .stock-trade-row button { padding: 6px 12px; font-size: 12px; }
 
-        .stock-trend-up { color: #4caf50; }
-        .stock-trend-down { color: #f44336; }
-        .stock-trend-same { color: #ff9800; }
+        .stock-trend-up { color: var(--accent); }
+        .stock-trend-down { color: var(--red); }
+        .stock-trend-same { color: var(--orange); }
 
         .portfolio-summary {
-            background: #1a2a1a; border: 1px solid #4caf50; border-radius: 8px;
-            padding: 12px; margin-bottom: 12px; font-size: 13px;
+            background: rgba(34,197,94,0.07);
+            border: 1px solid rgba(34,197,94,0.3);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            font-size: 13px;
         }
-        .portfolio-summary strong { color: #4caf50; }
+        .portfolio-summary strong { color: var(--accent); }
 
-        .money-negative { color: #f44336 !important; font-weight: bold; }
+        .money-negative { color: var(--red) !important; font-weight: 700; }
 
         .donate-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .donate-row input { width: 180px; margin: 0; }
+        .donate-row input { width: 170px; margin: 0; }
+
+        /* ===== ONLINE & CHAT ===== */
+        .online-panel {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .online-panel h4 {
+            color: var(--accent);
+            font-size: 13px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+        .online-player {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12.5px;
+            margin-bottom: 3px;
+            transition: background 0.15s;
+        }
+        .online-player:hover { background: rgba(34,197,94,0.1); }
+        .online-player img {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent);
+        }
+        .online-player .name { flex: 1; font-weight: 500; }
+        .online-player .pm-btn {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: var(--blue);
+            box-shadow: none;
+        }
+        .online-count {
+            background: var(--accent);
+            color: #0b0f14;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .chat-layout { display: flex; gap: 14px; height: 100%; min-height: 360px; }
+        .chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .chat-side { width: 210px; flex-shrink: 0; }
+        @media (max-width: 900px) {
+            .chat-layout { flex-direction: column; }
+            .chat-side { width: 100%; }
+            #navbar { width: 200px; }
+        }
+        .version-badge {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-left: 6px;
+            font-weight: 500;
+            background: rgba(255,255,255,0.05);
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
     </style>
 </head>
 <body>
@@ -143,7 +556,7 @@
     <div id="custom-toast">Bildirim</div>
 
     <div id="navbar">
-        <div class="brand">🏙️ SimSiyaset v2.1</div>
+        <div class="brand">🏙️ SimSiyaset v2.2</div>
         <button class="nav-btn active" onclick="switchTab('profile-tab')">👤 Profilim</button>
         <button class="nav-btn" onclick="switchTab('work-tab')">🏭 Fabrikalar & Üretim</button>
         <button class="nav-btn" onclick="switchTab('market-tab')">🛒 Silah Pazarı</button>
@@ -166,7 +579,7 @@
                 <span class="time-part" id="cal-time">00:00:00</span>
                 <span id="cal-election-warning" style="display:none;" class="election-warning">🗳️ SEÇİM GÜNÜ!</span>
             </div>
-            <div><strong>Cüzdan:</strong> <span id="player-money" style="color:#4caf50;">₺1.000</span></div>
+            <div><strong>Cüzdan:</strong> <span id="player-money" style="color:#22c55e;">₺1.000</span></div>
             <div><strong>Silah:</strong> <span id="player-weapons" style="color:#ff9800;">0</span> Adet</div>
             <div style="position:relative;">
                 <strong>Enerji:</strong> 
@@ -208,7 +621,7 @@
                 <p>Kapasite: <strong id="my-factory-capacity">2</strong> işçi | Çalışan: <strong id="my-factory-worker-count">0</strong></p>
                 <div class="worker-list" id="my-factory-workers"></div>
                 <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center; background:#1e1e1e; padding:10px; border-radius:6px;">
-                    <strong style="color:#4caf50;">💰 Kasa İşlemleri:</strong>
+                    <strong style="color:#22c55e;">💰 Kasa İşlemleri:</strong>
                     <input type="number" id="factory-cash-input" placeholder="Tutar (₺)" style="margin:0; width:140px;" min="1">
                     <button class="secondary" onclick="depositToFactory()">Fabrika Kasasına Yatır</button>
                     <button class="warning" onclick="withdrawFromFactory()">Kasadan Çek</button>
@@ -342,15 +755,25 @@
         </div>
 
         <div id="chat-tab" class="tab-content">
-            <div class="card">
-                <h3>💬 Şehir Sohbeti</h3>
-                <p style="font-size:11px; color:#aaa; margin-bottom:8px;">
-                    Özel mesaj için <span class="mention">@kullanıcıadı</span> ile başlayın.
-                </p>
-                <div id="chat-messages" class="chat-box" style="height:250px; overflow-y:auto;"></div>
-                <div style="display:flex; gap:5px;">
-                    <input type="text" id="chat-input" placeholder="Mesajınızı yazıp Enter'a basın..." onkeypress="handleChatKeyPress(event)" style="margin:0;">
-                    <button onclick="sendMessage()">Gönder</button>
+            <div class="card" style="flex:1; display:flex; flex-direction:column;">
+                <h3>💬 Şehir Sohbeti <span class="version-badge">v2.2</span></h3>
+                <div class="chat-layout">
+                    <div class="chat-main">
+                        <p style="font-size:11px; color:#aaa; margin-bottom:8px;">
+                            Özel mesaj için <span class="mention">@kullanıcıadı</span> yazın veya sağdaki listeden tıklayın.
+                        </p>
+                        <div id="chat-messages" class="chat-box" style="flex:1; min-height:280px; overflow-y:auto;"></div>
+                        <div style="display:flex; gap:5px; margin-top:8px;">
+                            <input type="text" id="chat-input" placeholder="Mesajınızı yazıp Enter'a basın..." onkeypress="handleChatKeyPress(event)" style="margin:0;">
+                            <button onclick="sendMessage()">Gönder</button>
+                        </div>
+                    </div>
+                    <div class="chat-side">
+                        <div class="online-panel">
+                            <h4>🟢 Online <span class="online-count" id="online-count">0</span></h4>
+                            <div id="online-players-list"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -358,7 +781,7 @@
         <div id="president-tab" class="tab-content">
             <div class="card" id="president-only-panel" style="display:none; border: 2px solid #ff9800;">
                 <h3 style="color:#ff9800;">👑 Şehir Başkanı Yönetim Sarayı</h3>
-                <p>Mevcut Şehir Hazinesi: <strong style="color:#4caf50;">₺<span id="president-treasury-val">0</span></strong></p>
+                <p>Mevcut Şehir Hazinesi: <strong style="color:#22c55e;">₺<span id="president-treasury-val">0</span></strong></p>
                 <div style="margin-top:10px;">
                     <label>Şehir Vergi Oranını Belirle (%):</label>
                     <div style="display:flex; gap:10px;">
@@ -374,14 +797,14 @@
 
             <div class="card">
                 <h3>🏛️ Şehir Durumu</h3>
-                <p>Mevcut Başkan: <strong id="current-president" style="color:#4caf50;">Yok</strong></p>
-                <p>Şehir Hazinesi: <strong style="color:#4caf50;">₺<span id="citizen-treasury-view">100.000</span></strong></p>
+                <p>Mevcut Başkan: <strong id="current-president" style="color:#22c55e;">Yok</strong></p>
+                <p>Şehir Hazinesi: <strong style="color:#22c55e;">₺<span id="citizen-treasury-view">100.000</span></strong></p>
                 <p>Uygulanan Vergi Oranı: <strong>%<span id="citizen-tax-view">5</span></strong></p>
                 <p>Şehir Muhafızı Savunma Gücü: <strong style="color:#2196F3;"><span id="city-guards">0</span> Muhafız</strong></p>
             </div>
 
-            <div class="card" style="border: 2px solid #4caf50;">
-                <h3 style="color:#4caf50;">💝 Devlete Bağış Yap</h3>
+            <div class="card" style="border: 2px solid #22c55e;">
+                <h3 style="color:#22c55e;">💝 Devlete Bağış Yap</h3>
                 <p style="font-size:12px; color:#aaa; margin-bottom:8px;">
                     İstediğin kadar parayı şehir hazinesine bağışlayabilirsin. Bakiye eksiye düşebilir.
                 </p>
@@ -400,9 +823,9 @@
                 <button id="btn-become-candidate" class="secondary" onclick="becomeCandidate()" style="margin-top:10px;">Başkanlığa Aday Ol</button>
             </div>
 
-            <div class="card" id="rebellion-card" style="border-color:#f44336;">
-                <h3 style="color:#f44336;">⚔️ Silahlı Darbe Girişimi</h3>
-                <p>Toplam İsyan Gücü: <strong style="color:#f44336;"><span id="rebellion-power">0</span> Silah</strong></p>
+            <div class="card" id="rebellion-card" style="border-color:#ef4444;">
+                <h3 style="color:#ef4444;">⚔️ Silahlı Darbe Girişimi</h3>
+                <p>Toplam İsyan Gücü: <strong style="color:#ef4444;"><span id="rebellion-power">0</span> Silah</strong></p>
                 <button class="danger" onclick="joinRebellion()" style="margin-top:10px;">💥 İsyana Silah Bağışla</button>
                 <button class="danger" onclick="executeCoup()" style="margin-top:10px; background:#b71c1c;">💣 Darbeyi Başlat</button>
             </div>
@@ -427,7 +850,8 @@
         function showToast(msg, isError = false) {
             const toast = document.getElementById("custom-toast");
             toast.innerText = msg;
-            toast.style.backgroundColor = isError ? "#c62828" : "#2e7d32";
+            toast.style.backgroundColor = isError ? "#b91c1c" : "#15803d";
+            toast.style.borderLeftColor = isError ? "#f87171" : "#4ade80";
             toast.style.display = "block";
             setTimeout(() => { toast.style.display = "none"; }, 3000);
             addNotification(msg);
@@ -498,8 +922,11 @@
         const MQTT_TOPIC_CHAT = 'simsiyaset/chat';
         const MQTT_TOPIC_PLAYERS = 'simsiyaset/players';
         const MQTT_TOPIC_SYNC = 'simsiyaset/sync';
+        const MQTT_TOPIC_TX = 'simsiyaset/tx'; // v2.2 para transferleri
         let mqttConnected = false;
         let onlinePlayers = {};
+        window._lastSyncTimestamp = 0;
+        window._processedTx = new Set(); // aynı işlem iki kere işlenmesin
 
         function initMQTT() {
             try {
@@ -509,7 +936,9 @@
                 });
                 mqttClient.on('connect', () => {
                     mqttConnected = true; updateMQTTStatus(true);
-                    mqttClient.subscribe([MQTT_TOPIC_CHAT, MQTT_TOPIC_PLAYERS, MQTT_TOPIC_SYNC], () => publishPlayerPresence());
+                    mqttClient.subscribe([MQTT_TOPIC_CHAT, MQTT_TOPIC_PLAYERS, MQTT_TOPIC_SYNC, MQTT_TOPIC_TX], () => {
+                        publishPlayerPresence();
+                    });
                 });
                 mqttClient.on('message', (topic, message) => {
                     try {
@@ -517,6 +946,7 @@
                         if (topic === MQTT_TOPIC_CHAT) handleRemoteChat(data);
                         else if (topic === MQTT_TOPIC_PLAYERS) handlePlayerPresence(data);
                         else if (topic === MQTT_TOPIC_SYNC) handleRemoteSync(data);
+                        else if (topic === MQTT_TOPIC_TX) handleTransaction(data);
                     } catch (e) { console.error('MQTT mesaj hatası:', e); }
                 });
                 mqttClient.on('close', () => { mqttConnected = false; updateMQTTStatus(false); });
@@ -541,7 +971,44 @@
         }
         function handlePlayerPresence(data) {
             if (data.id === myData.id) return;
-            onlinePlayers[data.id] = { name: data.name, avatar: data.avatar, lastSeen: Date.now() };
+            onlinePlayers[data.id] = { name: data.name, avatar: data.avatar || DEFAULT_AVATAR, lastSeen: Date.now() };
+            renderOnlinePlayers();
+        }
+        function cleanupOnlinePlayers() {
+            const now = Date.now();
+            let changed = false;
+            for (const id in onlinePlayers) {
+                if (now - onlinePlayers[id].lastSeen > 90000) { // 90 sn
+                    delete onlinePlayers[id];
+                    changed = true;
+                }
+            }
+            if (changed) renderOnlinePlayers();
+        }
+        function renderOnlinePlayers() {
+            const listEl = document.getElementById('online-players-list');
+            const countEl = document.getElementById('online-count');
+            if (!listEl || !countEl) return;
+            const entries = Object.entries(onlinePlayers);
+            countEl.innerText = entries.length;
+            if (entries.length === 0) {
+                listEl.innerHTML = '<p style="color:#777; font-size:11px;">Şu an kimse online değil</p>';
+                return;
+            }
+            listEl.innerHTML = entries.map(([id, p]) => `
+                <div class="online-player" onclick="startPrivateMessage('${p.name.replace(/'/g, "\\'")}')">
+                    <img src="${p.avatar || DEFAULT_AVATAR}" alt="">
+                    <span class="name">${p.name}</span>
+                    <button class="pm-btn" onclick="event.stopPropagation(); startPrivateMessage('${p.name.replace(/'/g, "\\'")}')">ÖM</button>
+                </div>
+            `).join('');
+        }
+        function startPrivateMessage(name) {
+            const input = document.getElementById('chat-input');
+            if (input) {
+                input.value = '@' + name + ' ';
+                input.focus();
+            }
         }
         function publishChatMessage(msg) {
             if (!mqttClient || !mqttConnected) return;
@@ -560,7 +1027,8 @@
                 senderId: myData.id, factories: factories, market: market,
                 newsArticles: newsArticles, parties: parties, candidates: candidates,
                 presidentId: presidentId, cityState: cityState, loans: loans,
-                loanSettings: loanSettings, stocks: stocks, timestamp: Date.now()
+                loanSettings: loanSettings, stocks: stocks, timestamp: Date.now(),
+                version: '2.2'
             }));
         }
         function handleRemoteSync(data) {
@@ -576,13 +1044,31 @@
                 if (data.newsArticles) newsArticles = data.newsArticles;
                 if (data.parties) parties = data.parties;
                 if (data.candidates) candidates = data.candidates;
-                if (data.presidentId) presidentId = data.presidentId;
+                if (data.presidentId !== undefined) presidentId = data.presidentId;
                 if (data.cityState) cityState = data.cityState;
                 if (data.loans) loans = data.loans;
                 if (data.loanSettings) loanSettings = data.loanSettings;
                 if (data.stocks) stocks = data.stocks;
                 renderFactories(); renderMarket(); renderNewsFeed(); renderParties(); renderElection(); renderBank(); renderStocks();
                 saveData();
+            }
+        }
+        // v2.2: Para transfer / satış bildirimi
+        function publishTransaction(tx) {
+            if (!mqttClient || !mqttConnected) return;
+            mqttClient.publish(MQTT_TOPIC_TX, JSON.stringify(tx));
+        }
+        function handleTransaction(data) {
+            if (!data || !data.id || window._processedTx.has(data.id)) return;
+            window._processedTx.add(data.id);
+            if (window._processedTx.size > 300) {
+                const arr = Array.from(window._processedTx);
+                window._processedTx = new Set(arr.slice(-150));
+            }
+            if (data.type === 'market_sale' && data.sellerId === myData.id) {
+                myData.money += data.amount;
+                showToast(`💰 ${data.buyerName || 'Bir oyuncu'} ${data.count} silahınızı satın aldı! +₺${data.amount.toLocaleString()}`);
+                updateUI(); saveData();
             }
         }
 
@@ -610,9 +1096,10 @@
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            event.currentTarget.classList.add('active');
+            if (event && event.currentTarget) event.currentTarget.classList.add('active');
             if (tabId === 'bank-tab') { renderBank(); renderStocks(); }
             if (tabId === 'market-tab') { renderMarket(); }
+            if (tabId === 'chat-tab') { renderChat(); renderOnlinePlayers(); }
         }
 
         // ================= TAKVİM =================
@@ -634,10 +1121,10 @@
                 warning.style.display = "inline";
                 if (now.getHours() >= 18) {
                     warning.innerText = "🗳️ SEÇİM YAPILDI!";
-                    warning.style.color = "#4caf50";
+                    warning.style.color = "#22c55e";
                 } else {
                     warning.innerText = `🗳️ SEÇİM BUGÜN 18:00'DE!`;
-                    warning.style.color = "#f44336";
+                    warning.style.color = "#ef4444";
                 }
             } else {
                 let daysUntilSunday = (7 - now.getDay()) % 7;
@@ -870,7 +1357,7 @@
                     const value = p.shares * stock.price;
                     totalPortfolioValue += value;
                     const profit = (stock.price - p.avgCost) * p.shares;
-                    const profitColor = profit >= 0 ? '#4caf50' : '#f44336';
+                    const profitColor = profit >= 0 ? '#22c55e' : '#ef4444';
                     portfolioDetails.push(
                         `<div style="margin-bottom:4px;">${getStockTrendEmoji(stock.trend)} <strong>${stock.name}</strong>: ` +
                         `${p.shares} adet | Değer: ₺${value.toLocaleString()} | ` +
@@ -882,7 +1369,7 @@
             const summaryEl = document.getElementById("portfolio-details");
             if (summaryEl) {
                 summaryEl.innerHTML = portfolioDetails.length > 0
-                    ? portfolioDetails.join('') + `<div style="margin-top:6px; color:#4caf50;"><strong>Toplam Portföy Değeri: ₺${totalPortfolioValue.toLocaleString()}</strong></div>`
+                    ? portfolioDetails.join('') + `<div style="margin-top:6px; color:#22c55e;"><strong>Toplam Portföy Değeri: ₺${totalPortfolioValue.toLocaleString()}</strong></div>`
                     : 'Hisseniz yok';
             }
 
@@ -980,10 +1467,29 @@
 
         function buyWeaponFromMarket(id) {
             const item = market.find(m => m.id === id);
+            if (!item) return showToast("İlan bulunamadı!", true);
+            if (item.sellerId === myData.id) return showToast("Kendi ilanınızı satın alamazsınız!", true);
             const totalCost = item.count * item.price;
+            if (myData.money < totalCost) {
+                return showToast(`Yetersiz bakiye! Gerekli: ₺${totalCost.toLocaleString()}`, true);
+            }
             myData.money -= totalCost;
             myData.weapons += item.count;
             market = market.filter(m => m.id !== id);
+
+            // Satıcıya para gönder (MQTT transaction)
+            const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+            publishTransaction({
+                id: txId,
+                type: 'market_sale',
+                sellerId: item.sellerId,
+                amount: totalCost,
+                count: item.count,
+                buyerName: myData.name,
+                buyerId: myData.id,
+                timestamp: Date.now()
+            });
+
             showToast(`✅ ${item.count} silah satın alındı (₺${totalCost.toLocaleString()})`);
             renderMarket(); updateUI(); saveData();
         }
@@ -1404,12 +1910,12 @@
                     <span>
                         <strong>${f.name}</strong> (Sahip: ${f.owner}) 
                         <small style="color:#aaa;">[${f.workers.length}/${f.capacity} işçi] Kasa: ₺${f.balance}</small>
-                        <br><small style="color:#4caf50;">💵 Maaş: %1 enerji = ₺${f.salaryPerEnergy || 50}</small>
+                        <br><small style="color:#22c55e;">💵 Maaş: %1 enerji = ₺${f.salaryPerEnergy || 50}</small>
                     </span>
                     <div>
                         ${!isMine ? (
                             isWorking ? 
-                            `<span style="color:#4caf50;">✓ Çalışıyorsunuz</span>` :
+                            `<span style="color:#22c55e;">✓ Çalışıyorsunuz</span>` :
                             (canWork ? `<button class="secondary" onclick="workAtFactory('${f.id}')">Çalış</button>` : 
                             `<span style="color:#777;">Dolu</span>`)
                         ) : `<span style="color:#ff9800;">Sizin</span>`}
@@ -1538,7 +2044,7 @@
                 moneyEl.innerHTML = `<span class="money-negative">-₺${Math.abs(myData.money).toLocaleString()}</span>`;
             } else {
                 moneyEl.innerHTML = `₺${myData.money.toLocaleString()}`;
-                moneyEl.style.color = "#4caf50";
+                moneyEl.style.color = "#22c55e";
             }
             document.getElementById("player-weapons").innerText = myData.weapons;
             document.getElementById("player-energy-val").innerText = myData.energy;
@@ -1555,7 +2061,9 @@
             renderFactories(); renderMarket(); renderNewsFeed(); renderParties(); renderChat(); renderNotifications(); renderBank(); updateUI();
             updateCalendar();
             updateStockPrices();
-            setInterval(publishPlayerPresence, 30000);
+            renderOnlinePlayers();
+            setInterval(publishPlayerPresence, 15000); // v2.2 daha sık presence
+            setInterval(cleanupOnlinePlayers, 20000);
             setInterval(updateStockPrices, 60000);
             setInterval(() => {
                 if (myData.energy < 100) {
@@ -1563,6 +2071,8 @@
                     updateUI(); saveData();
                 }
             }, 10000);
+            // İlk presence
+            setTimeout(publishPlayerPresence, 1500);
         });
     </script>
 </body>
