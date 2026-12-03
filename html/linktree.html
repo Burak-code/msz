@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <link rel="icon" href="/favicon.png" type="image/x-icon">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MSZ | Official Links</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons (v6.5.1 for guaranteed X icon support) -->
@@ -96,7 +98,7 @@
             border-radius: 4px;
         }
 
-        /* Base64 logo styling */
+        /* Logo styling */
         .msz-logo-img {
             filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
         }
@@ -108,9 +110,9 @@
         
         <!-- Header Branding Container -->
         <header class="text-center mb-8 flex flex-col items-center">
-            <!-- MSZ Main Logo (base64 + fallback) -->
+            <!-- MSZ Main Logo -->
             <div class="mb-4 flex flex-col items-center justify-center group cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
-                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" 
+                <img src="favicon.png" 
                      alt="MSZ Logo" class="h-16 object-contain transform transition group-hover:scale-105 msz-logo-img" 
                      onerror="this.style.display='none'; document.getElementById('header-fallback').style.display='flex';" />
                 <div id="header-fallback" class="hidden flex-col items-center">
@@ -119,7 +121,7 @@
                 </div>
             </div>
 
-            <!-- Profile Avatar / Handle (base64 logo) -->
+            <!-- Profile Avatar / Handle -->
             <div class="relative mt-2 flex flex-col items-center">
                 <div class="w-20 h-20 rounded-full border-2 border-zinc-700 p-1 bg-zinc-900 shadow-xl overflow-hidden flex items-center justify-center">
                     <img src="favicon.png" 
@@ -136,7 +138,7 @@
             <a href="https://www.instagram.com/burak_msz/" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-dark-hover bg-zinc-900 text-white border border-zinc-800/80 rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-dark group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl insta-gradient flex items-center justify-center text-white text-2xl shadow-lg">
                     <i class="fa-brands fa-instagram"></i>
@@ -155,7 +157,7 @@
             <a href="https://www.tiktok.com/@arex_msz" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-light-hover bg-zinc-100 text-zinc-900 border border-white rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-light group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-black flex items-center justify-center text-white text-2xl shadow-md">
                     <i class="fa-brands fa-tiktok"></i>
@@ -174,7 +176,7 @@
             <a href="https://burak-code.github.io/msz/" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-light-hover bg-zinc-100 text-zinc-900 border border-white rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-light group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-lime-400 text-black flex items-center justify-center text-2xl font-bold shadow-md">
                     <i class="fa-solid fa-globe"></i>
@@ -193,7 +195,7 @@
             <a href="https://x.com/burak_msz__" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-dark-hover bg-zinc-900 text-white border border-zinc-800/80 rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-dark group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-white text-2xl shadow-lg">
                     <i class="fa-brands fa-x-twitter"></i>
@@ -212,7 +214,7 @@
             <a href="https://www.youtube.com/@msz-burak" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-dark-hover bg-zinc-900 text-white border border-zinc-800/80 rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-dark group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-red-600 flex items-center justify-center text-white text-2xl shadow-lg">
                     <i class="fa-brands fa-youtube"></i>
@@ -231,7 +233,7 @@
             <a href="https://www.linkedin.com/in/burakmsz/" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-light-hover bg-zinc-100 text-zinc-900 border border-white rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-light group">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-sky-700 text-white flex items-center justify-center text-2xl shadow-md">
                     <i class="fa-brands fa-linkedin-in"></i>
@@ -250,7 +252,7 @@
             <a href="https://mail.google.com/mail/?view=cm&fs=1&to=burakbilec123@gmail.com" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-dark-hover bg-zinc-900 text-white border border-zinc-800/80 rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-dark group md:col-span-2">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-amber-500 text-black flex items-center justify-center text-2xl shadow-lg">
                     <i class="fa-solid fa-envelope"></i>
@@ -269,7 +271,7 @@
             <a href="https://tarhanachat.com/kase-7vq3yna" target="_blank" rel="noopener noreferrer" 
                class="card-interactive card-dark-hover bg-zinc-900 text-white border border-amber-800/50 rounded-2xl p-6 flex flex-col justify-between h-44 relative overflow-hidden card-shadow-dark group md:col-span-2">
                 <div class="absolute top-4 right-5 opacity-40 group-hover:opacity-80 transition-opacity select-none">
-                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAMAAABF0y+mAAAAclBMVEX////99e/218T77OH428f659rxvJXjawDuqnnsn2XywZzohy3kbwD//vvoiDXmfiH88efojUL54dDldgDup3TngynmfBnrmFbkcwDws4nkcQD0yarleQf++vboiDvqkkj10LX0yq3iYwDrml3xvZfvr4JiyuzDAAAA9klEQVR4AaWSBQ4DIRREP+tuFEr/Um/vf0VsnTTWSTKZ5A0O/CsSGA8j43F8gEmaac/TQntZRXtYNy0B6Npe54GeYC/W1Brys4HismcXHM201WB6stN+vS2T9402wu7au9QOLKrHDE/U9M6SaJe3q9kWM25F0GxisLt9vnQxwgQWdbYXwuy56OCXQvqGn0qqYWrdfLW8Dy0MBPNpIwILBxzBU4FuXkJzH+aUuHBvyZGR9j6lsfr4u33OkfHwcExeLjlCVm9ZzUS03RsLN+PYfv8fIZPOxS6RojicS0r+Th6P5M2lPDD4IqUCqwoFpfj1/uZGBP6VAucTEPzrVvSuAAAAAElFTkQBORw==" alt="MSZ" class="h-6 object-contain" />
+                    <img src="favicon.png" alt="MSZ" class="h-6 object-contain" />
                 </div>
                 <div class="w-12 h-12 rounded-xl tarhana-bg flex items-center justify-center text-white text-2xl shadow-lg">
                     <i class="fa-solid fa-bowl-food"></i>
