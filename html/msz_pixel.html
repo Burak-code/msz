@@ -5,7 +5,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PİXEL-ART v1.3</title>
+  <title>PİXEL-ART v1.3.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -275,7 +275,7 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-black text-base tracking-wider bg-gradient-to-r from-white via-cyan-200 to-indigo-300 bg-clip-text text-transparent">PİXEL-ART</h1>
-          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.3</span>
+          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.3.2</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
           <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -352,7 +352,7 @@
           <i id="skyPhaseIcon" class="fa-solid fa-sun text-amber-400"></i>
           <span id="liveClockDisplay" class="font-bold text-slate-100">12:00:00</span>
           <span class="text-slate-600">|</span>
-          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.3</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.3.2</span>
         </div>
       </div>
 
@@ -504,7 +504,7 @@
       <div id="liveView" class="flex-1 flex flex-col min-h-0">
         <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
           <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
-            🎨 <strong>PİXEL-ART v1.3'e Hoş Geldin!</strong><br>
+            🎨 <strong>PİXEL-ART v1.3.2'ye Hoş Geldin!</strong><br>
             600×600 kanaviçede 360.000 piksel seni bekliyor. Canlı sohbeti herkes görür ve kaydedilmez. Arkadaşlarınla özel yazışmak için DM sekmesini kullan.
           </div>
         </div>
@@ -1387,7 +1387,7 @@
       reader.readAsDataURL(file);
     }
 
-    function paintProjectPixels() {
+    async function paintProjectPixels() {
       if (!userProfile || !userProfile.registered) {
         showToast("Boyama yapmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
         return;
@@ -1415,12 +1415,31 @@
       const paintedBatch = [];
       const batchTs = Date.now();
 
+      if (!firebaseUid) {
+        showToast("Firebase bağlantısı hazır değil. Piksel kaydedilmedi; tekrar dene.", "error");
+        return;
+      }
+
+      // Her koordinat pixels/x_y yoluna ayrı ayrı yazılır. İşlem,
+      // Firebase sunucusundan tüm yazmaların onayı gelmeden tamamlanmaz.
+      const writes = [];
       for (let i = 0; i < paintCount; i++) {
         const p = remainingPixels[i];
-        setBoardPixel(p.x, p.y, p.hex, userProfile.name, batchTs);
-        savePixelToIndexedDB(`${p.x},${p.y}`, p.hex, userProfile.name, batchTs);
-        savePixelToFirebase(p.x, p.y, p.hex, userProfile.name, batchTs);
-        paintedBatch.push({ x: p.x, y: p.y, color: p.hex, user: userProfile.name, uid: firebaseUid || userProfile.id, time: batchTs });
+        writes.push(savePixelToFirebase(p.x, p.y, p.hex, userProfile.name, batchTs)
+          .then(() => {
+            setBoardPixel(p.x, p.y, p.hex, userProfile.name, batchTs);
+            savePixelToIndexedDB(`${p.x},${p.y}`, p.hex, userProfile.name, batchTs);
+            paintedBatch.push({ x: p.x, y: p.y, color: p.hex, user: userProfile.name, uid: firebaseUid, time: batchTs });
+          }));
+      }
+
+      try {
+        await Promise.all(writes);
+      } catch (err) {
+        console.error("Firebase proje piksel kayıt hatası:", err);
+        showToast("Bazı pikseller Firebase'e kaydedilemedi. Bağlantını kontrol et; işlem tamamlanmadı.", "error");
+        renderCanvas();
+        return;
       }
 
       consumePixelsAndGainXP(paintCount);
@@ -1972,7 +1991,7 @@
       return null;
     }
 
-    function paintSinglePixel(px, py) {
+    async function paintSinglePixel(px, py) {
       if (!userProfile || !userProfile.registered) {
         showToast("Piksel atmak için sol üstten Kayıt Olmalısın!", "warn", true);
         return;
@@ -1988,16 +2007,29 @@
       const key = `${px},${py}`;
       if (modifiedPixels.get(key) === selectedColor) return;
 
+      if (!firebaseUid) {
+        showToast("Firebase bağlantısı hazır değil. Piksel kaydedilmedi; tekrar dene.", "error");
+        return;
+      }
+
       const nowTs = Date.now();
+      try {
+        // Cihaz kapatılmadan önce Firebase sunucu onayı beklenir.
+        await savePixelToFirebase(px, py, selectedColor, userProfile.name, nowTs);
+      } catch (err) {
+        console.error("Firebase piksel kayıt hatası:", err);
+        showToast("Piksel Firebase'e kaydedilemedi. İnternetini kontrol edip tekrar dene.", "error");
+        return;
+      }
+
       setBoardPixel(px, py, selectedColor, userProfile.name, nowTs);
+      savePixelToIndexedDB(key, selectedColor, userProfile.name, nowTs);
       consumePixelsAndGainXP(1);
       audio.playPaintSound();
       updateActiveProjectUI();
       renderCanvas();
 
-      const item = { x: px, y: py, color: selectedColor, user: userProfile.name, uid: firebaseUid || userProfile.id, time: nowTs };
-      savePixelToIndexedDB(key, selectedColor, userProfile.name, nowTs);
-      savePixelToFirebase(px, py, selectedColor, userProfile.name, nowTs);
+      const item = { x: px, y: py, color: selectedColor, user: userProfile.name, uid: firebaseUid, time: nowTs };
       broadcastPixels([item]);
     }
 
@@ -2358,7 +2390,7 @@
         return;
       }
 
-      const { auth, db, signInAnonymously, onAuthStateChanged, ref, get, onChildAdded, onChildChanged } = window.FB;
+      const { auth, db, signInAnonymously, onAuthStateChanged, ref, onChildAdded, onChildChanged } = window.FB;
 
       try {
         await signInAnonymously(auth);
@@ -2386,29 +2418,17 @@
           console.warn("Sosyal özellikler başlatılamadı:", e);
         }
 
+        // Firebase kalıcı kaynaktır. onChildAdded ilk bağlantıda mevcut tüm
+        // pikselleri yükler; ardından yeni kayıtları da gerçek zamanlı iletir.
+        // Tek listener kullanımı get()+listener arasındaki senkronizasyon
+        // boşluğunu kapatır.
         const pixelsRef = ref(db, 'pixels');
-        try {
-          const snap = await get(pixelsRef);
-          if (snap.exists()) {
-            const allPixels = snap.val();
-            Object.keys(allPixels).forEach(coordKey => {
-              const p = allPixels[coordKey];
-              if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
-                setBoardPixel(p.x, p.y, p.c, p.n || 'Anon', p.t || Date.now());
-                savePixelToIndexedDB(`${p.x},${p.y}`, p.c, p.n || 'Anon', p.t || Date.now());
-              }
-            });
-            updateActiveProjectUI();
-            renderCanvas();
-          }
-        } catch (e) {
-          console.warn("Firebase piksel okuma hatası:", e);
-        }
-
         const handlePixelSnap = (snap) => {
           const p = snap.val();
-          if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
-            applyRemotePixels([{ x: p.x, y: p.y, color: p.c, user: p.n, time: p.t }]);
+          if (p && Number.isInteger(p.x) && Number.isInteger(p.y) &&
+              p.x >= 0 && p.x < CANVAS_SIZE && p.y >= 0 && p.y < CANVAS_SIZE &&
+              typeof p.c === 'string') {
+            applyRemotePixels([{ x: p.x, y: p.y, color: p.c, user: p.n || 'Anon', time: p.t || Date.now() }]);
           }
         };
         onChildAdded(pixelsRef, handlePixelSnap);
@@ -2416,17 +2436,21 @@
       });
     }
 
-        function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
-      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+    // Her koordinat ayrı Firebase kaydıdır. Promise, sunucu yazmayı
+    // onayladığında tamamlanır; hatalar sessizce yutulmaz.
+    function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
+      if (typeof window.FB === 'undefined' || !firebaseUid) {
+        return Promise.reject(new Error('Firebase oturumu henüz hazır değil.'));
+      }
       const { db, ref, set } = window.FB;
-      set(ref(db, `pixels/${x}_${y}`), {
-        x: x,
-        y: y,
+      return set(ref(db, `pixels/${x}_${y}`), {
+        x,
+        y,
         c: hexColor,
         u: firebaseUid,
         n: userName,
         t: time
-      }).catch(() => {});
+      });
     }
 
     function initMQTT() {
