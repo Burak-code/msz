@@ -5,7 +5,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PİXEL-ART v1.2</title>
+  <title>PİXEL-ART v1.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-    import { getDatabase, ref, set, get, push, update, onChildAdded, onChildChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+    import { getDatabase, ref, set, get, push, update, remove, query, limitToLast, onValue, onDisconnect, serverTimestamp, onChildAdded, onChildChanged, onChildRemoved } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDwzTlkYksmda4vdhJCpjuiIxHw8qHB_bM",
@@ -37,7 +37,8 @@
     window.FB = {
       auth, db,
       signInAnonymously, onAuthStateChanged,
-      ref, set, get, push, update, onChildAdded, onChildChanged
+      ref, set, get, push, update, remove, query, limitToLast, onValue, onDisconnect, serverTimestamp,
+      onChildAdded, onChildChanged, onChildRemoved
     };
   </script>
 
@@ -54,6 +55,11 @@
     .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .sw { position: relative; width: 44px; height: 24px; border-radius: 9999px; background: #334155; border: 1px solid #475569; transition: background .2s; cursor: pointer; }
+    .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 9999px; background: #cbd5e1; transition: transform .2s, background .2s; }
+    .sw.on { background: #4f46e5; border-color: #818cf8; }
+    .sw.on::after { transform: translateX(20px); background: #ffffff; }
+    input[type=range] { height: 18px; }
   </style>
 </head>
 <body class="h-full flex flex-col overflow-hidden bg-[#060911] text-slate-100">
@@ -148,6 +154,78 @@
     </div>
   </div>
 
+  <!-- AYARLAR PENCERESİ (v1.3) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl border border-indigo-500/30 relative my-auto">
+      <button onclick="closeSettings()" class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-lg shadow-lg">⚙️</div>
+        <div>
+          <h2 class="text-base font-black text-white">Ayarlar</h2>
+          <p class="text-[11px] text-slate-400">Ayarların bu cihazda saklanır</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Grafik -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white">Arka plan grafikleri</div>
+              <div class="text-[10px] text-slate-400 leading-snug">Kapalıyken sadece gündüz/gece, güneş ve ay kalır (yıldız, kayan yıldız, bulut ve parlamalar kapanır). Kasan cihazlar için.</div>
+            </div>
+            <button type="button" id="swGfx" role="switch" onclick="toggleGfx()" class="sw shrink-0"></button>
+          </div>
+        </div>
+
+        <!-- Müzik -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white">🎵 Müzik</div>
+              <div class="text-[10px] text-slate-400">music.mp3 (aynı klasörden)</div>
+            </div>
+            <button type="button" id="swMusic" role="switch" onclick="toggleMusic()" class="sw shrink-0"></button>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-volume-low text-slate-400 text-xs"></i>
+            <input type="range" id="musicVolSlider" min="0" max="100" step="1" value="40" oninput="setMusicVol(this.value)" class="flex-1 accent-indigo-500">
+            <span id="musicVolLabel" class="w-10 text-right text-[11px] font-mono-code font-bold text-cyan-300">40%</span>
+          </div>
+        </div>
+
+        <!-- Efekt sesleri -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white">🔔 Efekt sesleri</div>
+              <div class="text-[10px] text-slate-400">Mesaj, boyama ve piksel hakkı bitti sesleri</div>
+            </div>
+            <button type="button" id="swSfx" role="switch" onclick="toggleSfx()" class="sw shrink-0"></button>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-volume-low text-slate-400 text-xs"></i>
+            <input type="range" id="sfxVolSlider" min="0" max="100" step="1" value="80" oninput="setSfxVol(this.value)" onchange="previewSfx()" class="flex-1 accent-indigo-500">
+            <span id="sfxVolLabel" class="w-10 text-right text-[11px] font-mono-code font-bold text-cyan-300">80%</span>
+          </div>
+        </div>
+
+        <!-- Izgara -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white">Izgara çizgileri</div>
+              <div class="text-[10px] text-slate-400">Yakınlaştırınca piksel çizgilerini göster</div>
+            </div>
+            <button type="button" id="swGrid" role="switch" onclick="toggleGridFromSettings()" class="sw shrink-0"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ÜST NAVİGASYON BARI (SOL ÜST: KAYIT/PROFİL | ORTA: PİXEL-ART | SAĞ ÜST: PROJELERİM) -->
   <header class="glass-panel border-b border-slate-800/80 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 z-30 shrink-0">
 
@@ -163,7 +241,7 @@
         <img id="headerUserAvatar" src="" alt="PP" class="w-8 h-8 rounded-xl object-cover border border-indigo-400/50 shrink-0">
         <div class="min-w-0 pr-1">
           <div class="flex items-center gap-1.5">
-            <span id="headerUserName" class="font-extrabold text-xs truncate max-w-[76px] sm:max-w-[115px]">Oyuncu</span>
+            <span id="headerUserName" class="font-extrabold text-xs truncate max-w-[52px] sm:max-w-[115px]">Oyuncu</span>
             <span id="headerUserLevel" class="px-1.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono-code text-[10px] font-bold shrink-0">Lv.1</span>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono-code">
@@ -197,7 +275,7 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-black text-base tracking-wider bg-gradient-to-r from-white via-cyan-200 to-indigo-300 bg-clip-text text-transparent">PİXEL-ART</h1>
-          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.2</span>
+          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.3</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
           <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -208,13 +286,18 @@
 
     <!-- SAĞ ÜST: Proje Alanı Butonu + Izgara + Chat -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <button onclick="toggleGrid()" id="gridBtn" title="Izgara Çizgileri" class="p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors">
+      <button onclick="toggleGrid()" id="gridBtn" title="Izgara Çizgileri" class="hidden sm:flex p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors">
         <i class="fa-solid fa-table-cells"></i>
       </button>
 
-      <button onclick="toggleAudio()" id="audioBtn" title="Ses Efektleri" class="hidden sm:flex p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition-colors">
-        <i class="fa-solid fa-volume-high"></i>
+      <button onclick="toggleSocialPanel()" id="socialBtn" title="Oyuncular" class="p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm leading-none transition-colors">👥</button>
+
+      <button onclick="toggleNotifPanel()" id="notifBtn" title="Bildirimler" class="relative p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm leading-none transition-colors">
+        🔔
+        <span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center flex">0</span>
       </button>
+
+      <button onclick="openSettings()" id="settingsBtn" title="Ayarlar" class="p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm leading-none transition-colors">⚙️</button>
 
       <!-- PROJE ALANI BUTONU (SAĞ ÜST) -->
       <button onclick="toggleProjectPanel()" id="projectToggleBtn" class="px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-blue-600/25 flex items-center gap-1.5 transition-all active:scale-95">
@@ -226,6 +309,7 @@
       <!-- Mobil Sohbet Butonu -->
       <button onclick="toggleChat()" class="md:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs relative">
         <i class="fa-solid fa-comments"></i>
+        <span id="chatBadgeMobile" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center flex">0</span>
       </button>
     </div>
   </header>
@@ -247,7 +331,7 @@
         <div id="inspectTimeText" class="text-[10px] text-slate-300 font-mono-code mt-0.5">—</div>
       </div>
 
-      <!-- Sol Alt Zoom, Saat & Versiyon (v1.2) -->
+      <!-- Sol Alt Zoom, Saat & Versiyon (v1.3) -->
       <div class="absolute bottom-24 sm:bottom-5 left-4 flex flex-col items-start gap-2 z-20">
         <div class="flex flex-col glass-panel rounded-2xl p-1 gap-1 shadow-2xl">
           <button onclick="zoomInButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-xl transition-colors active:scale-90" title="Yakınlaş">
@@ -263,12 +347,12 @@
           </button>
         </div>
 
-        <!-- Gerçek Zamanlı Saat & Versiyon v1.2 -->
+        <!-- Gerçek Zamanlı Saat & Versiyon v1.3 -->
         <div class="glass-panel px-3 py-1.5 rounded-xl border border-slate-700/70 shadow-lg flex items-center gap-2 text-[11px] font-mono-code">
           <i id="skyPhaseIcon" class="fa-solid fa-sun text-amber-400"></i>
           <span id="liveClockDisplay" class="font-bold text-slate-100">12:00:00</span>
           <span class="text-slate-600">|</span>
-          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.2</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.3</span>
         </div>
       </div>
 
@@ -286,8 +370,46 @@
         <button onclick="cancelAreaSelection()" class="ml-1 px-2 py-0.5 bg-slate-950/40 hover:bg-slate-950/60 rounded-lg text-[11px]">İptal</button>
       </div>
 
+      <!-- 👥 OYUNCULAR PANELİ (SIRALAMA / TOPLULUK / İTTİFAKLAR) -->
+      <div id="socialPanel" class="hidden absolute top-3 right-3 w-[calc(100%-1.5rem)] sm:w-96 glass-panel rounded-3xl shadow-2xl border border-indigo-500/30 z-30 max-h-[82vh] flex flex-col cursor-default">
+        <div class="p-3 pb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg">👥</span>
+            <h3 class="font-extrabold text-sm text-white">Oyuncular</h3>
+            <span id="socialOnlineCount" class="text-[10px] font-mono-code text-emerald-300 truncate"></span>
+          </div>
+          <button onclick="closeOverlayPanels()" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="px-3 grid grid-cols-3 gap-1 mb-2">
+          <button type="button" id="socTabRank" onclick="setSocialTab('rank')">🏆 Sıralama</button>
+          <button type="button" id="socTabCom" onclick="setSocialTab('com')">🌍 Topluluk</button>
+          <button type="button" id="socTabAlly" onclick="setSocialTab('ally')">🛡️ İttifaklar</button>
+        </div>
+        <div id="socialSearchWrap" class="hidden px-3 mb-2">
+          <input type="text" id="socialSearch" oninput="renderSocialList()" placeholder="Oyuncu ara..." maxlength="24"
+                 class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+        </div>
+        <div id="socialList" class="px-3 pb-3 overflow-y-auto scrollbar-thin space-y-1.5 flex-1 min-h-0"></div>
+      </div>
+
+      <!-- 🔔 BİLDİRİMLER PANELİ -->
+      <div id="notifPanel" class="hidden absolute top-3 right-3 w-[calc(100%-1.5rem)] sm:w-96 glass-panel rounded-3xl shadow-2xl border border-amber-500/30 z-30 max-h-[82vh] flex flex-col cursor-default">
+        <div class="p-3 pb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🔔</span>
+            <h3 class="font-extrabold text-sm text-white">Bildirimler</h3>
+          </div>
+          <button onclick="closeOverlayPanels()" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="notifList" class="px-3 pb-3 overflow-y-auto scrollbar-thin space-y-1.5 flex-1 min-h-0"></div>
+      </div>
+
       <!-- SAĞ ÜST ÇOKLU PROJE YÖNETİM PANELİ -->
-      <div id="projectPanel" class="hidden absolute top-3 right-3 w-[calc(100%-1.5rem)] sm:w-80 glass-panel rounded-3xl p-4 shadow-2xl border border-blue-500/30 z-30 max-h-[82vh] overflow-y-auto scrollbar-thin">
+      <div id="projectPanel" class="hidden cursor-default absolute top-3 right-3 w-[calc(100%-1.5rem)] sm:w-80 glass-panel rounded-3xl p-4 shadow-2xl border border-blue-500/30 z-30 max-h-[82vh] overflow-y-auto scrollbar-thin">
         <div class="flex items-center justify-between mb-2.5">
           <div class="flex items-center gap-2">
             <div class="w-7 h-7 rounded-xl bg-blue-500/20 border border-blue-400/30 text-blue-400 flex items-center justify-center text-xs">
@@ -362,32 +484,64 @@
       </div>
     </div>
 
-    <!-- SAĞ SOHBET PANELİ -->
+    <!-- SAĞ SOHBET PANELİ (Canlı Sohbet + DM) -->
     <aside id="chatSidebar" class="w-full md:w-80 glass-panel border-l border-slate-800/90 flex flex-col absolute md:relative inset-0 z-30 transform translate-x-full md:translate-x-0 transition-transform duration-300">
-      <div class="p-3 border-b border-slate-800/80 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span class="font-extrabold text-xs uppercase tracking-wider text-slate-200">Canlı Sohbet</span>
+      <div class="p-2 border-b border-slate-800/80 flex items-center gap-1.5">
+        <div class="flex-1 grid grid-cols-2 gap-1 bg-slate-900/80 rounded-xl p-1">
+          <button type="button" id="tabLiveBtn" onclick="switchChatTab('live')">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Canlı Sohbet
+          </button>
+          <button type="button" id="tabDmBtn" onclick="switchChatTab('dm')">
+            DM <span id="dmTabBadge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black items-center justify-center flex">0</span>
+          </button>
         </div>
-        <button onclick="toggleChat()" class="md:hidden w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+        <button onclick="toggleChat()" class="md:hidden w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
-        <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
-          🎨 <strong>PİXEL-ART v1.2'ye Hoş Geldin!</strong><br>
-          600×600 kanaviçede 360.000 piksel seni bekliyor. Kayıt olup kodunu girerek boyamaya ve sohbete katılabilirsin!
+      <!-- CANLI SOHBET (herkes görür, kaydedilmez) -->
+      <div id="liveView" class="flex-1 flex flex-col min-h-0">
+        <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
+          <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
+            🎨 <strong>PİXEL-ART v1.3'e Hoş Geldin!</strong><br>
+            600×600 kanaviçede 360.000 piksel seni bekliyor. Canlı sohbeti herkes görür ve kaydedilmez. Arkadaşlarınla özel yazışmak için DM sekmesini kullan.
+          </div>
         </div>
+        <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
+          <input type="text" id="chatInput" maxlength="150" placeholder="Mesaj yaz..."
+                 class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
       </div>
 
-      <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
-        <input type="text" id="chatInput" maxlength="150" placeholder="Mesaj yaz..."
-               class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
-        <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
-          <i class="fa-solid fa-paper-plane"></i>
-        </button>
-      </form>
+      <!-- DM (sadece arkadaşlar, Firebase'e kaydedilir) -->
+      <div id="dmView" class="hidden flex-1 flex flex-col min-h-0">
+        <div id="dmListView" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 scrollbar-thin"></div>
+
+        <div id="dmConvView" class="hidden flex-1 flex flex-col min-h-0">
+          <div class="p-2 border-b border-slate-800/80 flex items-center gap-2">
+            <button type="button" onclick="backToDmList()" title="Geri" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <img id="dmConvAvatar" src="" alt="PP" class="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0">
+            <div class="min-w-0">
+              <div id="dmConvName" class="font-extrabold text-xs truncate">Oyuncu</div>
+              <div id="dmConvStatus" class="text-[10px] text-slate-400 truncate"></div>
+            </div>
+          </div>
+          <div id="dmMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin"></div>
+          <form onsubmit="sendDmMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
+            <input type="text" id="dmInput" maxlength="150" placeholder="DM yaz..." autocomplete="off"
+                   class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </div>
     </aside>
   </div>
 
@@ -433,10 +587,71 @@
       "#38bdf8", "#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#f97316"
     ];
 
+    // ==================== AYARLAR (v1.3) ====================
+    const SETTINGS_KEY = 'pixel_art_settings_v1_3';
+    const settings = { gfx: true, musicOn: true, musicVol: 40, sfxOn: true, sfxVol: 80 };
+
+    function clampPct(v, d) {
+      v = Number(v);
+      return isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : d;
+    }
+
+    (function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return;
+        const o = JSON.parse(raw);
+        if (typeof o.gfx === 'boolean') settings.gfx = o.gfx;
+        if (typeof o.musicOn === 'boolean') settings.musicOn = o.musicOn;
+        if (typeof o.sfxOn === 'boolean') settings.sfxOn = o.sfxOn;
+        settings.musicVol = clampPct(o.musicVol, settings.musicVol);
+        settings.sfxVol = clampPct(o.sfxVol, settings.sfxVol);
+      } catch (e) {}
+    })();
+
+    function saveSettings() {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    }
+
+    // ==================== ARKA PLAN MÜZİĞİ (music.mp3 - aynı klasör) ====================
+    const bgm = new Audio('music.mp3');
+    bgm.loop = true;
+    bgm.preload = 'auto';
+    bgm.volume = settings.musicVol / 100;
+    let musicErrorShown = false;
+    let userInteracted = false;
+
+    bgm.addEventListener('error', () => {
+      if (musicErrorShown) return;
+      musicErrorShown = true;
+      if (typeof showToast === 'function') showToast("music.mp3 bulunamadı! Dosyayı HTML ile aynı klasöre koy.", "warn");
+    });
+
+    function applyMusicSettings() {
+      bgm.volume = settings.musicVol / 100;
+      if (settings.musicOn && userInteracted) {
+        const p = bgm.play();
+        if (p && p.catch) p.catch(() => {});
+      } else {
+        bgm.pause();
+      }
+    }
+
+    // Tarayıcılar otomatik ses çalmayı engellediği için ilk dokunuş/tıklamada başlatılır
+    function onFirstGesture() {
+      if (userInteracted) return;
+      userInteracted = true;
+      applyMusicSettings();
+      ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.removeEventListener(ev, onFirstGesture, true));
+    }
+    ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, onFirstGesture, true));
+
     // ==================== SES EFEKTLERİ ====================
     const audio = {
-      enabled: true,
       ctx: null,
+      _lastNoPixel: 0,
+      get enabled() { return settings.sfxOn && settings.sfxVol > 0; },
+      get vol() { return settings.sfxVol / 100; },
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -444,42 +659,42 @@
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       },
-      playPaintSound() {
+      // steps: [[frekans, saniye, rampaMı], ...]
+      _tone(type, steps, dur, peak) {
         if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
         try {
+          const t0 = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.045);
-          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.045);
+          osc.type = type;
+          steps.forEach(([f, at, ramp]) => {
+            if (ramp) osc.frequency.exponentialRampToValueAtTime(f, t0 + at);
+            else osc.frequency.setValueAtTime(f, t0 + at);
+          });
+          gain.gain.setValueAtTime(Math.max(0.0002, peak * this.vol), t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.045);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
         } catch (e) {}
       },
+      playPaintSound() {
+        this._tone('sine', [[520, 0], [880, 0.045, true]], 0.05, 0.14);
+      },
       playLevelUpSound() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(440, this.ctx.currentTime);
-          osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.08);
-          osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.16);
-          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.32);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.32);
-        } catch (e) {}
+        this._tone('triangle', [[440, 0], [659.25, 0.08], [880, 0.16]], 0.32, 0.16);
+      },
+      playMessageSound() {
+        this._tone('sine', [[880, 0], [1318.5, 0.09]], 0.24, 0.18);
+      },
+      playNoPixelSound() {
+        const now = Date.now();
+        if (now - this._lastNoPixel < 300) return;
+        this._lastNoPixel = now;
+        this._tone('square', [[220, 0], [110, 0.16, true]], 0.2, 0.09);
       }
     };
 
@@ -522,14 +737,55 @@
       } catch (e) {}
     }
 
-    function saveUserProfile() {
+    let fbSyncTimer = null;
+
+    function saveLocalProfile() {
       if (!userProfile) return;
       try {
         localStorage.setItem("pixel_art_user_v2", JSON.stringify(userProfile));
       } catch (e) {}
-      if (typeof window.FB !== 'undefined' && firebaseUid) {
-        const { db, ref, set } = window.FB;
-        set(ref(db, `users/${firebaseUid}`), {
+    }
+
+    // Firebase'e yazma 4 sn'de bir birleştirilir (her piksel için ayrı yazılmaz)
+    function saveUserProfile(immediate = false) {
+      if (!userProfile) return;
+      saveLocalProfile();
+      if (immediate) {
+        clearTimeout(fbSyncTimer);
+        fbSyncTimer = null;
+        pushUserToFirebase();
+      } else if (!fbSyncTimer) {
+        fbSyncTimer = setTimeout(() => { fbSyncTimer = null; pushUserToFirebase(); }, 4000);
+      }
+    }
+
+    // Topluluk listesi için küçük (40x40) profil resmi üretir
+    function ensureThumb(cb) {
+      if (!userProfile) return cb();
+      const src = userProfile.avatar || generateDefaultAvatar(userProfile.name, userProfile.nameColor);
+      const key = src.length + ':' + src.slice(-32);
+      if (userProfile.thumb && userProfile.thumbKey === key) return cb();
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 40; c.height = 40;
+          c.getContext('2d').drawImage(img, 0, 0, 40, 40);
+          userProfile.thumb = c.toDataURL('image/jpeg', 0.72);
+          userProfile.thumbKey = key;
+          saveLocalProfile();
+        } catch (e) {}
+        cb();
+      };
+      img.onerror = () => cb();
+      img.src = src;
+    }
+
+    function pushUserToFirebase() {
+      if (typeof window.FB === 'undefined' || !firebaseUid || !userProfile || !userProfile.registered) return;
+      ensureThumb(() => {
+        const { db, ref, update } = window.FB;
+        const data = {
           id: userProfile.id,
           name: userProfile.name,
           nameColor: userProfile.nameColor,
@@ -537,8 +793,10 @@
           totalPlaced: userProfile.totalPlaced,
           maxPixels: userProfile.maxPixels,
           updatedAt: Date.now()
-        }).catch(() => {});
-      }
+        };
+        if (userProfile.thumb) data.av = userProfile.thumb;
+        update(ref(db, `users/${firebaseUid}`), data).catch(() => {});
+      });
     }
 
     function recalculateRegen() {
@@ -557,7 +815,7 @@
         if (userProfile.currentPixels >= userProfile.maxPixels) {
           userProfile.lastRegenTime = now;
         }
-        saveUserProfile();
+        saveLocalProfile();
       }
     }
 
@@ -751,7 +1009,8 @@
         };
       }
 
-      saveUserProfile();
+      saveUserProfile(true);
+      applyPresence();
       updateUserUI();
       closeRegisterModal();
       audio.init();
@@ -1050,6 +1309,7 @@
     }
 
     function toggleProjectPanel() {
+      ['socialPanel', 'notifPanel'].forEach(id => { const p = document.getElementById(id); if (p) p.classList.add('hidden'); });
       const panel = document.getElementById('projectPanel');
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
@@ -1140,6 +1400,7 @@
 
       recalculateRegen();
       if (userProfile.currentPixels <= 0) {
+        audio.playNoPixelSound();
         showToast("Piksel hakkın kalmadı! Her 1 dakikada +1 hak yenilenir.", "warn");
         return;
       }
@@ -1261,7 +1522,7 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      if (starAlpha > 0.02) {
+      if (settings.gfx && starAlpha > 0.02) {
         const tick = Date.now() * 0.0025;
         ctx.save();
         SKY_STARS.forEach(s => {
@@ -1315,8 +1576,8 @@
 
         ctx.save();
         const glow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 72);
-        glow.addColorStop(0, `rgba(254, 240, 138, ${0.95 * sunAlpha})`);
-        glow.addColorStop(0.35, `rgba(253, 224, 71, ${0.45 * sunAlpha})`);
+        glow.addColorStop(0, `rgba(254, 240, 138, ${(settings.gfx ? 0.95 : 0) * sunAlpha})`);
+        glow.addColorStop(0.35, `rgba(253, 224, 71, ${(settings.gfx ? 0.45 : 0) * sunAlpha})`);
         glow.addColorStop(1, "rgba(253, 224, 71, 0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
@@ -1330,7 +1591,7 @@
 
         const drift = (Date.now() * 0.008) % (w + 260);
         ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * sunAlpha})`;
-        [0, 1, 2].forEach(idx => {
+        (settings.gfx ? [0, 1, 2] : []).forEach(idx => {
           const cx = ((drift + idx * (w * 0.38)) % (w + 220)) - 110;
           const cy = h * (0.14 + idx * 0.11);
           ctx.beginPath();
@@ -1350,7 +1611,7 @@
 
         ctx.save();
         const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 64);
-        moonGlow.addColorStop(0, `rgba(226, 232, 240, ${0.45 * moonAlpha})`);
+        moonGlow.addColorStop(0, `rgba(226, 232, 240, ${(settings.gfx ? 0.45 : 0) * moonAlpha})`);
         moonGlow.addColorStop(1, "rgba(226, 232, 240, 0)");
         ctx.fillStyle = moonGlow;
         ctx.beginPath();
@@ -1371,7 +1632,7 @@
     }
 
     function drawOttomanEmbroideryFrame(rx, ry, rw, rh) {
-      const frameThickness = Math.max(18, Math.min(34, Math.round(22 * Math.sqrt(zoomLevel))));
+      const frameThickness = getFrameThickness();
       const outerX = rx - frameThickness;
       const outerY = ry - frameThickness;
       const outerW = rw + frameThickness * 2;
@@ -1379,8 +1640,8 @@
 
       ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-      ctx.shadowBlur = 28;
-      ctx.shadowOffsetY = 10;
+      ctx.shadowBlur = settings.gfx ? 28 : 0;
+      ctx.shadowOffsetY = settings.gfx ? 10 : 0;
 
       ctx.beginPath();
       ctx.rect(outerX, outerY, outerW, outerH);
@@ -1495,6 +1756,202 @@
       ctx.restore();
     }
 
+    // ==================== v1.3: ÇERÇEVE ÜSTÜ KAR & KARDAN ADAM ====================
+    let snowmanHit = null;          // ekran koordinatında tıklama alanı
+    let snowmanWobbleStart = 0;     // titreme başlangıcı (sadece bu kullanıcının ekranında)
+    const SNOWMAN_WOBBLE_MS = 950;
+
+    function getFrameThickness() {
+      return Math.max(18, Math.min(34, Math.round(22 * Math.sqrt(zoomLevel))));
+    }
+
+    function snowmanWobbleActive() {
+      return snowmanWobbleStart > 0 && (performance.now() - snowmanWobbleStart) < SNOWMAN_WOBBLE_MS;
+    }
+
+    function snowBump(i) {
+      return 0.5 + 0.26 * Math.sin(i * 0.37) + 0.16 * Math.sin(i * 1.13 + 1.3) + 0.08 * Math.sin(i * 2.71 + 0.4);
+    }
+
+    // Tıklama kardan adama denk geldiyse titret ve true döndür (piksel boyanmaz)
+    function snowmanTapped(clientX, clientY) {
+      if (!snowmanHit) return false;
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      if (x >= snowmanHit.x && x <= snowmanHit.x + snowmanHit.w && y >= snowmanHit.y && y <= snowmanHit.y + snowmanHit.h) {
+        snowmanWobbleStart = performance.now();
+        renderCanvas();
+        return true;
+      }
+      return false;
+    }
+
+    function drawFrameSnow(rx, ry, rw, rh) {
+      const ft = getFrameThickness();
+      const outerX = rx - ft;
+      const outerY = ry - ft;
+      const outerW = rw + ft * 2;
+      const maxH = ft * 0.55;
+      const base = outerY + ft * 0.28;
+
+      snowmanHit = null;
+      if (base + ft * 0.2 < 0 || base - maxH > canvas.height) return;
+
+      const step = 3;
+      const x0 = Math.max(outerX, -step * 2);
+      const x1 = Math.min(outerX + outerW, canvas.width + step * 2);
+      if (x1 <= x0) return;
+
+      const edgeLen = ft * 1.3;
+      const topH = (x) => {
+        const i = Math.floor((x - outerX) / step);
+        const edge = Math.max(0, Math.min(1, (x - outerX) / edgeLen, (outerX + outerW - x) / edgeLen));
+        return maxH * (0.3 + 0.7 * snowBump(i)) * (0.35 + 0.65 * edge);
+      };
+      const botH = (x) => {
+        const i = Math.floor((x - outerX) / step);
+        return ft * 0.12 * (0.2 + 0.8 * snowBump(i * 2 + 77));
+      };
+
+      const p = new Path2D();
+      p.moveTo(x0, base);
+      for (let x = x0; x <= x1; x += step) p.lineTo(x, base - topH(x));
+      p.lineTo(x1, base);
+      for (let x = x1; x >= x0; x -= step) p.lineTo(x, base + botH(x));
+      p.closePath();
+
+      ctx.save();
+      ctx.translate(0, 2);
+      ctx.fillStyle = "#aebdd3";
+      ctx.fill(p);
+      ctx.translate(0, -2);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill(p);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.stroke(p);
+      ctx.restore();
+
+      // Ortada orta boy kardan adam
+      const cx = outerX + outerW / 2;
+      const H = Math.max(62, Math.min(130, ft * 3.8));
+      if (cx < -H || cx > canvas.width + H) return;
+      drawSnowman(cx, base - maxH * 0.62 + 2, H);
+    }
+
+    function drawSnowman(cx, groundY, H) {
+      const R1 = H / 4.5;
+      const R2 = R1 * 0.74;
+      const R3 = R1 * 0.55;
+      const c1 = -R1 * 0.85;
+      const c2 = c1 - (R1 + R2) * 0.82;
+      const c3 = c2 - (R2 + R3) * 0.82;
+
+      let ang = 0, jx = 0;
+      if (snowmanWobbleActive()) {
+        const t = (performance.now() - snowmanWobbleStart) / 1000;
+        const decay = Math.exp(-t * 3.6);
+        ang = 0.2 * decay * Math.sin(t * 36);
+        jx = H * 0.015 * decay * Math.sin(t * 80);
+      }
+
+      snowmanHit = { x: cx - R1 * 1.5, y: groundY - H * 1.04, w: R1 * 3, h: H * 1.04 + R1 * 0.2 };
+
+      ctx.save();
+      ctx.translate(cx + jx, groundY);
+      ctx.rotate(ang);
+      ctx.lineCap = "round";
+
+      // Kollar (gövdenin arkasında)
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = Math.max(1.6, R1 * 0.09);
+      [-1, 1].forEach(sd => {
+        const sx = sd * R2 * 0.78, sy = c2 - R2 * 0.1;
+        const ex = sd * R2 * 1.95, ey = c2 - R2 * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.moveTo(sx + (ex - sx) * 0.7, sy + (ey - sy) * 0.7);
+        ctx.lineTo(ex - sd * R2 * 0.05, ey - R2 * 0.35);
+        ctx.moveTo(sx + (ex - sx) * 0.82, sy + (ey - sy) * 0.82);
+        ctx.lineTo(ex + sd * R2 * 0.3, ey + R2 * 0.02);
+        ctx.stroke();
+      });
+
+      // Üç kar topu
+      const ball = (cy, r) => {
+        const g = ctx.createRadialGradient(-r * 0.35, cy - r * 0.35, r * 0.1, 0, cy, r);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(1, "#c9d6e6");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.75)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      };
+      ball(c1, R1);
+      ball(c2, R2);
+      ball(c3, R3);
+
+      // Düğmeler
+      ctx.fillStyle = "#1e293b";
+      [-0.45, 0, 0.45].forEach(k => {
+        ctx.beginPath();
+        ctx.arc(0, c2 + R2 * k, Math.max(1.2, R2 * 0.09), 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Atkı
+      const sy = c3 + R3 * 0.82;
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.rect(-R3 * 1.0, sy - R3 * 0.17, R3 * 2.0, R3 * 0.38);
+      ctx.fill();
+      ctx.fillStyle = "#b91c1c";
+      ctx.beginPath();
+      ctx.rect(R3 * 0.35, sy + R3 * 0.15, R3 * 0.42, R3 * 0.95);
+      ctx.fill();
+
+      // Gözler
+      ctx.fillStyle = "#0f172a";
+      [-1, 1].forEach(sd => {
+        ctx.beginPath();
+        ctx.arc(sd * R3 * 0.36, c3 - R3 * 0.18, Math.max(1.2, R3 * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Havuç burun
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.moveTo(0, c3 + R3 * 0.02);
+      ctx.lineTo(R3 * 0.85, c3 + R3 * 0.2);
+      ctx.lineTo(0, c3 + R3 * 0.3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ağız (kömür)
+      ctx.fillStyle = "#0f172a";
+      for (let k = -2; k <= 2; k++) {
+        ctx.beginPath();
+        ctx.arc(k * R3 * 0.17, c3 + R3 * (0.5 + 0.05 * (2 - Math.abs(k))), Math.max(0.9, R3 * 0.055), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Silindir şapka
+      const hy = c3 - R3 * 0.88;
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(-R3 * 0.88, hy - R3 * 0.1, R3 * 1.76, R3 * 0.2);
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(-R3 * 0.52, hy - R3 * 0.98, R3 * 1.04, R3 * 0.9);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(-R3 * 0.52, hy - R3 * 0.3, R3 * 1.04, R3 * 0.16);
+
+      ctx.restore();
+    }
+
     function drawSmartCursor() {
       if (hoverPixel && hoverPixel.x >= 0 && hoverPixel.x < CANVAS_SIZE && hoverPixel.y >= 0 && hoverPixel.y < CANVAS_SIZE) {
         const { primary, secondary } = getContrastColorsAt(hoverPixel.x, hoverPixel.y);
@@ -1586,6 +2043,7 @@
 
       drawOttomanEmbroideryFrame(rx, ry, renderW, renderH);
       ctx.drawImage(boardCanvas, rx, ry, renderW, renderH);
+      drawFrameSnow(rx, ry, renderW, renderH);
 
       if (showGrid && zoomLevel >= 4) {
         ctx.strokeStyle = zoomLevel >= 10 ? "rgba(15, 23, 42, 0.22)" : "rgba(15, 23, 42, 0.12)";
@@ -1660,6 +2118,7 @@
 
       recalculateRegen();
       if (userProfile.currentPixels <= 0) {
+        audio.playNoPixelSound();
         showToast("Piksel hakkın bitti! Her 1 dakikada +1 hak yenilenir.", "warn", true);
         return;
       }
@@ -1813,13 +2272,15 @@
 
         if (isMouseDown && !isDragging && e.button === 0 && e.target === canvas) {
           const coords = getPixelCoordsAt(e.clientX, e.clientY);
-          if (coords) paintSinglePixel(coords.x, coords.y);
+          if (snowmanTapped(e.clientX, e.clientY)) { /* kardan adam titredi, piksel boyanmaz */ }
+          else if (coords) paintSinglePixel(coords.x, coords.y);
         }
         isMouseDown = false;
         isDragging = false;
       });
 
       viewport.addEventListener('wheel', (e) => {
+        if (e.target !== canvas) return;
         e.preventDefault();
         hidePixelInspectTooltip();
         const rect = canvas.getBoundingClientRect();
@@ -1870,6 +2331,7 @@
       }, { passive: false });
 
       viewport.addEventListener('touchmove', (e) => {
+        if (e.target !== canvas) return;
         e.preventDefault();
         if (e.touches.length === 1) {
           const touch = e.touches[0];
@@ -1931,7 +2393,8 @@
           const touch = e.changedTouches[0];
           if (touch) {
             const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-            if (coords) paintSinglePixel(coords.x, coords.y);
+            if (snowmanTapped(touch.clientX, touch.clientY)) { /* kardan adam titredi */ }
+            else if (coords) paintSinglePixel(coords.x, coords.y);
           }
         }
         isMouseDown = false;
@@ -2043,12 +2506,24 @@
         console.warn("Firebase Anonim giriş uyarısı:", e);
       }
 
+      let started = false;
       onAuthStateChanged(auth, async (user) => {
-        if (!user) return;
+        if (!user || started) return;
+        started = true;
         firebaseUid = user.uid;
 
         if (userProfile && userProfile.registered) {
-          saveUserProfile();
+          saveUserProfile(true);
+        }
+
+        // v1.3 sosyal özellikler (oyuncular, arkadaşlık, DM, canlı sohbet)
+        try {
+          startPresence();
+          startUsersListener();
+          startFriendsListener();
+          startLiveChatListener();
+        } catch (e) {
+          console.warn("Sosyal özellikler başlatılamadı:", e);
         }
 
         const pixelsRef = ref(db, 'pixels');
@@ -2078,22 +2553,10 @@
         };
         onChildAdded(pixelsRef, handlePixelSnap);
         onChildChanged(pixelsRef, handlePixelSnap);
-
-        const chatRef = ref(db, 'chat');
-        const seenChatIds = new Set();
-        onChildAdded(chatRef, (snap) => {
-          if (seenChatIds.has(snap.key)) return;
-          seenChatIds.add(snap.key);
-          const msg = snap.val();
-          if (msg && msg.user && msg.text) {
-            if (msg.uid === firebaseUid) return;
-            appendChatMessage(msg.user, msg.text, msg.color || "#38bdf8", msg.avatar, false);
-          }
-        });
       });
     }
 
-    function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
+        function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
       if (typeof window.FB === 'undefined' || !firebaseUid) return;
       const { db, ref, set } = window.FB;
       set(ref(db, `pixels/${x}_${y}`), {
@@ -2112,9 +2575,6 @@
           localChannel = new BroadcastChannel('pixel_art_600_channel');
           localChannel.onmessage = (e) => {
             if (e.data.type === 'pixels') applyRemotePixels(e.data.items);
-            if (e.data.type === 'chat' && (!userProfile || e.data.uid !== firebaseUid)) {
-              appendChatMessage(e.data.user, e.data.text, e.data.color, e.data.avatar, false);
-            }
           };
         } catch (e) {}
       }
@@ -2143,10 +2603,6 @@
             const data = JSON.parse(m.payloadString);
             if (m.destinationName === MQTT_TOPIC_PIXEL) {
               applyRemotePixels([data]);
-            } else if (m.destinationName === MQTT_TOPIC_CHAT) {
-              if (!firebaseUid || data.uid !== firebaseUid) {
-                appendChatMessage(data.user, data.text, data.color, data.avatar, false);
-              }
             }
           } catch (e) {}
         };
@@ -2157,7 +2613,6 @@
             dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
             lbl.innerText = "Firebase + MQTT Canlı";
             mqttClient.subscribe(MQTT_TOPIC_PIXEL);
-            mqttClient.subscribe(MQTT_TOPIC_CHAT);
           },
           onFailure: () => connectBroker(idx + 1)
         });
@@ -2198,89 +2653,14 @@
       showGrid = !showGrid;
       const btn = document.getElementById('gridBtn');
       btn.className = showGrid
-        ? "p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors"
-        : "p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs transition-colors";
+        ? "hidden sm:flex p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors"
+        : "hidden sm:flex p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs transition-colors";
       renderCanvas();
-    }
-
-    function toggleAudio() {
-      audio.enabled = !audio.enabled;
-      document.getElementById('audioBtn').innerHTML = audio.enabled
-        ? `<i class="fa-solid fa-volume-high"></i>`
-        : `<i class="fa-solid fa-volume-xmark text-slate-500"></i>`;
     }
 
     function toggleChat() {
       document.getElementById('chatSidebar').classList.toggle('translate-x-full');
-    }
-
-    function sendChatMessage(e) {
-      e.preventDefault();
-      if (!userProfile || !userProfile.registered) {
-        showToast("Sohbete yazmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
-        return;
-      }
-
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const msgPayload = {
-        uid: firebaseUid || userProfile.id,
-        user: `${userProfile.name} (${userProfile.id})`,
-        text: text,
-        color: userProfile.nameColor,
-        avatar: userProfile.avatar
-      };
-
-      appendChatMessage(msgPayload.user, text, userProfile.nameColor, userProfile.avatar, true);
-
-      if (typeof window.FB !== 'undefined' && firebaseUid) {
-        const { db, ref, push } = window.FB;
-        push(ref(db, 'chat'), {
-          uid: firebaseUid,
-          user: msgPayload.user,
-          text: text,
-          color: userProfile.nameColor,
-          createdAt: Date.now()
-        }).catch(() => {});
-      }
-
-      if (mqttClient && mqttClient.isConnected()) {
-        try {
-          const m = new Paho.MQTT.Message(JSON.stringify(msgPayload));
-          m.destinationName = MQTT_TOPIC_CHAT;
-          mqttClient.send(m);
-        } catch (err) {}
-      }
-
-      if (localChannel) {
-        try { localChannel.postMessage({ type: 'chat', ...msgPayload }); } catch (err) {}
-      }
-
-      input.value = "";
-    }
-
-    function appendChatMessage(userLabel, text, color, avatarUrl, isSelf) {
-      const box = document.getElementById('chatMessages');
-      const row = document.createElement('div');
-      row.className = `flex items-start gap-2.5 p-2.5 rounded-2xl border ${
-        isSelf ? "bg-slate-800/80 border-slate-700/80" : "bg-slate-900/80 border-slate-800"
-      }`;
-      const pp = avatarUrl || generateDefaultAvatar(userLabel, color);
-      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      row.innerHTML = `
-        <img src="${pp}" alt="PP" class="w-7 h-7 rounded-xl object-cover shrink-0 border border-slate-700 mt-0.5">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center justify-between gap-1 mb-0.5">
-            <span class="font-extrabold text-[11px] truncate" style="color: ${escapeHtml(color || '#38bdf8')}">${escapeHtml(userLabel)}</span>
-            <span class="text-[9px] text-slate-500 font-mono-code shrink-0">${timeStr}</span>
-          </div>
-          <p class="text-slate-200 break-words leading-snug">${escapeHtml(text)}</p>
-        </div>
-      `;
-      box.appendChild(row);
-      box.scrollTop = box.scrollHeight;
+      onChatVisibilityChanged();
     }
 
     function escapeHtml(str) {
@@ -2312,12 +2692,888 @@
     }
 
     function startSkyAnimationLoop() {
-      function tick() {
-        updateLiveClockAndSkyIcon();
-        renderCanvas();
+      let last = 0;
+      function tick(ts) {
+        // Grafik kapalıyken saniyede 1 kez (güneş/ay yavaş hareket eder), kardan adam titrerken tam hız
+        if (settings.gfx || snowmanWobbleActive() || ts - last >= 1000) {
+          last = ts;
+          renderCanvas();
+        }
         requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
+    }
+
+    // ==================== v1.3: YARDIMCILAR ====================
+    const $id = (id) => document.getElementById(id);
+
+    function safeColor(c, fb) {
+      return (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : (fb || '#38bdf8');
+    }
+
+    const _avCache = new Map();
+    function cachedDefaultAvatar(name, color) {
+      const k = (name || 'P').charAt(0).toUpperCase() + '|' + color;
+      if (!_avCache.has(k)) _avCache.set(k, generateDefaultAvatar(name, color));
+      return _avCache.get(k);
+    }
+
+    function safeAvatar(src, name, color) {
+      if (typeof src === 'string' && src.startsWith('data:image/') && src.length < 30000) return src;
+      return cachedDefaultAvatar(name, safeColor(color));
+    }
+
+    function timeAgo(ts) {
+      const s = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
+      if (s < 60) return 'az önce';
+      const m = Math.floor(s / 60);
+      if (m < 60) return m + ' dk önce';
+      const h = Math.floor(m / 60);
+      if (h < 24) return h + ' sa önce';
+      return Math.floor(h / 24) + ' gün önce';
+    }
+
+    function fmtClock(ts) {
+      return new Date(ts || Date.now()).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function setBadge(el, n) {
+      if (!el) return;
+      if (n > 0) {
+        el.innerText = n > 99 ? '99+' : String(n);
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function isRegistered() {
+      return !!(userProfile && userProfile.registered);
+    }
+
+    // ==================== v1.3: AYARLAR PENCERESİ ====================
+    function openSettings() {
+      closeOverlayPanels();
+      renderSettingsUI();
+      const m = $id('settingsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const m = $id('settingsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setSwitch(id, on) {
+      const b = $id(id);
+      if (!b) return;
+      b.classList.toggle('on', !!on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function renderSettingsUI() {
+      setSwitch('swGfx', settings.gfx);
+      setSwitch('swMusic', settings.musicOn);
+      setSwitch('swSfx', settings.sfxOn);
+      setSwitch('swGrid', showGrid);
+      $id('musicVolSlider').value = settings.musicVol;
+      $id('musicVolLabel').innerText = settings.musicVol + '%';
+      $id('sfxVolSlider').value = settings.sfxVol;
+      $id('sfxVolLabel').innerText = settings.sfxVol + '%';
+    }
+
+    function toggleGfx() {
+      settings.gfx = !settings.gfx;
+      saveSettings();
+      renderSettingsUI();
+      renderCanvas();
+    }
+
+    function toggleMusic() {
+      settings.musicOn = !settings.musicOn;
+      if (settings.musicOn) userInteracted = true; // tıklama = kullanıcı etkileşimi
+      saveSettings();
+      applyMusicSettings();
+      renderSettingsUI();
+    }
+
+    function setMusicVol(v) {
+      settings.musicVol = clampPct(v, 40);
+      bgm.volume = settings.musicVol / 100;
+      $id('musicVolLabel').innerText = settings.musicVol + '%';
+      saveSettings();
+    }
+
+    function toggleSfx() {
+      settings.sfxOn = !settings.sfxOn;
+      saveSettings();
+      renderSettingsUI();
+      if (settings.sfxOn) audio.playMessageSound();
+    }
+
+    function setSfxVol(v) {
+      settings.sfxVol = clampPct(v, 80);
+      $id('sfxVolLabel').innerText = settings.sfxVol + '%';
+      saveSettings();
+    }
+
+    function previewSfx() {
+      audio.playPaintSound();
+    }
+
+    function toggleGridFromSettings() {
+      toggleGrid();
+      renderSettingsUI();
+    }
+
+    // ==================== v1.3: PANEL YÖNETİMİ ====================
+    function closeOverlayPanels() {
+      ['socialPanel', 'notifPanel', 'projectPanel'].forEach(id => {
+        const p = $id(id);
+        if (p) p.classList.add('hidden');
+      });
+    }
+
+    function toggleSocialPanel() {
+      const p = $id('socialPanel');
+      const willOpen = p.classList.contains('hidden');
+      closeOverlayPanels();
+      if (willOpen) {
+        p.classList.remove('hidden');
+        setSocialTab(socialTab);
+      }
+    }
+
+    function toggleNotifPanel() {
+      const p = $id('notifPanel');
+      const willOpen = p.classList.contains('hidden');
+      closeOverlayPanels();
+      if (willOpen) {
+        p.classList.remove('hidden');
+        renderNotifPanel();
+      }
+    }
+
+    // ==================== v1.3: OYUNCULAR, SIRALAMA, TOPLULUK ====================
+    const usersMap = new Map();     // uid -> kullanıcı kaydı (Firebase users/)
+    let friendsMap = {};            // uid -> { status: 'sent' | 'received' | 'friends', t }
+    let friendsInit = false;
+    let presenceConnected = false;
+    let socialTab = 'rank';
+    let socialRenderTimer = null;
+
+    function userAvatarOf(uid) {
+      if (uid === firebaseUid && userProfile) return safeAvatar(userProfile.avatar, userProfile.name, userProfile.nameColor);
+      const u = usersMap.get(uid);
+      return safeAvatar(u && u.av, u && u.name, u && u.nameColor);
+    }
+
+    function userNameOf(uid) {
+      if (uid === firebaseUid && userProfile) return userProfile.name;
+      const u = usersMap.get(uid);
+      return (u && u.name) ? u.name : 'Oyuncu';
+    }
+
+    function userColorOf(uid) {
+      const u = usersMap.get(uid);
+      return safeColor(u && u.nameColor);
+    }
+
+    function scheduleSocialRender() {
+      clearTimeout(socialRenderTimer);
+      socialRenderTimer = setTimeout(() => {
+        renderSocialList();
+        renderNotifPanel();
+        renderDmList();
+        updateDmHeader();
+        updateBadges();
+      }, 150);
+    }
+
+    function startPresence() {
+      const { db, ref, onValue } = window.FB;
+      onValue(ref(db, '.info/connected'), (snap) => {
+        presenceConnected = snap.val() === true;
+        if (presenceConnected) applyPresence();
+      });
+    }
+
+    // Aktif/çevrimdışı bilgisi: bağlantı kopunca Firebase sunucusu otomatik "false" yazar
+    function applyPresence() {
+      if (!presenceConnected || !firebaseUid || !isRegistered() || typeof window.FB === 'undefined') return;
+      const { db, ref, set, onDisconnect, serverTimestamp } = window.FB;
+      const pRef = ref(db, `users/${firebaseUid}/online`);
+      const lRef = ref(db, `users/${firebaseUid}/lastSeen`);
+      onDisconnect(pRef).set(false)
+        .then(() => {
+          onDisconnect(lRef).set(serverTimestamp()).catch(() => {});
+          return set(pRef, true);
+        })
+        .catch(() => {});
+    }
+
+    function startUsersListener() {
+      const { db, ref, onChildAdded, onChildChanged } = window.FB;
+      const uRef = ref(db, 'users');
+      const handler = (snap) => {
+        usersMap.set(snap.key, snap.val());
+        scheduleSocialRender();
+      };
+      onChildAdded(uRef, handler);
+      onChildChanged(uRef, handler);
+    }
+
+    function setSocialTab(tab) {
+      socialTab = tab;
+      const map = { rank: 'socTabRank', com: 'socTabCom', ally: 'socTabAlly' };
+      Object.keys(map).forEach(k => {
+        const b = $id(map[k]);
+        const act = k === tab;
+        b.className = 'py-1.5 rounded-xl text-[11px] font-extrabold transition-colors border ' +
+          (act ? 'bg-indigo-600 text-white border-indigo-400/60' : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:text-slate-200');
+      });
+      $id('socialSearchWrap').classList.toggle('hidden', tab !== 'com');
+      renderSocialList();
+    }
+
+    function listUsers() {
+      const arr = [];
+      usersMap.forEach((val, uid) => {
+        if (val && typeof val.name === 'string' && val.name) arr.push(Object.assign({ uid }, val));
+      });
+      return arr;
+    }
+
+    function presenceDot(u) {
+      return `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900 ${u.online === true ? 'bg-emerald-400' : 'bg-slate-600'}"></span>`;
+    }
+
+    function presenceText(u) {
+      if (u.online === true) return '<span class="text-emerald-400 font-bold">Aktif</span>';
+      if (u.lastSeen) return 'Son görülme ' + timeAgo(u.lastSeen);
+      return 'Çevrimdışı';
+    }
+
+    function avatarWithDot(u) {
+      const src = escapeHtml(safeAvatar(u.av, u.name, u.nameColor));
+      return `<div class="relative shrink-0"><img src="${src}" alt="PP" class="w-9 h-9 rounded-xl object-cover border border-slate-700">${presenceDot(u)}</div>`;
+    }
+
+    function friendActionHTML(uid) {
+      const id = escapeHtml(uid);
+      if (uid === firebaseUid) {
+        return `<span class="text-[10px] font-bold text-indigo-300 px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30">Sen</span>`;
+      }
+      const f = friendsMap[uid];
+      if (!f) {
+        return `<button type="button" onclick="addFriend('${id}')" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold whitespace-nowrap"><i class="fa-solid fa-user-plus mr-1"></i>Arkadaş Ekle</button>`;
+      }
+      if (f.status === 'sent') {
+        return `<span class="text-[10px] font-bold text-amber-300 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-400/30 whitespace-nowrap">İstek gönderildi</span>`;
+      }
+      if (f.status === 'received') {
+        return `<div class="flex gap-1">
+          <button type="button" onclick="acceptFriend('${id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold">Kabul</button>
+          <button type="button" onclick="rejectFriend('${id}')" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-extrabold">Reddet</button>
+        </div>`;
+      }
+      if (f.status === 'friends') {
+        return `<div class="flex items-center gap-1">
+          <span class="text-[10px] font-bold text-emerald-300 whitespace-nowrap">Arkadaş ✓</span>
+          <button type="button" onclick="openDmWith('${id}')" title="Mesaj gönder" class="px-2 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-extrabold">💬</button>
+        </div>`;
+      }
+      return '';
+    }
+
+    function renderSocialList() {
+      const box = $id('socialList');
+      const panel = $id('socialPanel');
+      if (!box || !panel || panel.classList.contains('hidden')) return;
+
+      const users = listUsers();
+      const onlineCount = users.filter(u => u.online === true).length;
+      $id('socialOnlineCount').innerText = `${onlineCount} aktif • ${users.length} oyuncu`;
+
+      if (socialTab === 'rank') {
+        const sorted = users.slice().sort((a, b) => (b.totalPlaced || 0) - (a.totalPlaced || 0) || a.name.localeCompare(b.name, 'tr'));
+        if (sorted.length === 0) {
+          box.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Henüz kayıtlı oyuncu yok.</div>`;
+          return;
+        }
+        box.innerHTML = sorted.slice(0, 100).map((u, i) => {
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `<span class="font-mono-code text-[11px] text-slate-400">${i + 1}</span>`;
+          const mine = u.uid === firebaseUid;
+          return `<div class="flex items-center gap-2.5 p-2 rounded-2xl border ${mine ? 'bg-indigo-950/50 border-indigo-500/40' : 'bg-slate-900/80 border-slate-800'}">
+            <div class="w-6 text-center text-base shrink-0">${medal}</div>
+            ${avatarWithDot(u)}
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-xs truncate" style="color:${safeColor(u.nameColor)}">${escapeHtml(u.name)}</div>
+              <div class="text-[10px] text-slate-400 font-mono-code">Lv.${Number(u.level) || 1} • ${presenceText(u)}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono-code text-xs font-extrabold text-emerald-300">${(Number(u.totalPlaced) || 0).toLocaleString('tr-TR')}</div>
+              <div class="text-[9px] text-slate-500">piksel</div>
+            </div>
+          </div>`;
+        }).join('');
+      } else if (socialTab === 'com') {
+        const q = ($id('socialSearch').value || '').trim().toLocaleLowerCase('tr');
+        let list = users.slice();
+        if (q) list = list.filter(u => u.name.toLocaleLowerCase('tr').includes(q) || String(u.id || '').toLowerCase().includes(q));
+        list.sort((a, b) => ((b.online === true) - (a.online === true)) || a.name.localeCompare(b.name, 'tr'));
+        if (list.length === 0) {
+          box.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Oyuncu bulunamadı.</div>`;
+          return;
+        }
+        box.innerHTML = list.map(u => `<div class="flex items-center gap-2.5 p-2 rounded-2xl border bg-slate-900/80 border-slate-800">
+            ${avatarWithDot(u)}
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-xs truncate" style="color:${safeColor(u.nameColor)}">${escapeHtml(u.name)}</div>
+              <div class="text-[10px] text-slate-400 font-mono-code truncate">${escapeHtml(String(u.id || ''))} • Lv.${Number(u.level) || 1} • ${presenceText(u)}</div>
+            </div>
+            ${friendActionHTML(u.uid)}
+          </div>`).join('');
+      } else {
+        box.innerHTML = `<div class="text-center py-10 px-4">
+          <div class="text-4xl mb-2">🛡️</div>
+          <div class="font-extrabold text-sm text-white mb-1">İttifaklar yakında!</div>
+          <p class="text-xs text-slate-400 leading-relaxed">Kendi ittifakını kurup oyuncuları davet edebileceğin bölüm bir sonraki güncellemede açılacak.</p>
+        </div>`;
+      }
+    }
+
+    // ==================== v1.3: ARKADAŞLIK SİSTEMİ ====================
+    function startFriendsListener() {
+      const { db, ref, onValue } = window.FB;
+      onValue(ref(db, `friends/${firebaseUid}`), (snap) => {
+        const prev = friendsMap;
+        const val = snap.val() || {};
+        friendsMap = val;
+
+        const pending = Object.keys(val).filter(u => val[u] && val[u].status === 'received');
+        if (!friendsInit) {
+          friendsInit = true;
+          if (pending.length > 0) {
+            showToast(`${pending.length} bekleyen arkadaşlık isteğin var! 🔔 Bildirimlerden bak.`, "info");
+          }
+        } else {
+          Object.keys(val).forEach(uid => {
+            const was = prev[uid] && prev[uid].status;
+            const now = val[uid] && val[uid].status;
+            if (now === 'received' && was !== 'received') {
+              showToast(`${userNameOf(uid)} sana arkadaşlık isteği gönderdi!`, "info");
+              audio.playMessageSound();
+            }
+            if (was === 'sent' && now === 'friends') {
+              showToast(`${userNameOf(uid)} arkadaşlık isteğini kabul etti! 🎉`, "success");
+            }
+          });
+        }
+
+        Object.keys(val).forEach(uid => {
+          if (val[uid] && val[uid].status === 'friends') attachDmListener(uid);
+        });
+        scheduleSocialRender();
+        updateBadges();
+      }, (err) => {
+        console.warn("Arkadaş listesi okunamadı (Firebase kurallarını güncelledin mi?):", err);
+      });
+    }
+
+    function addFriend(uid) {
+      if (!isRegistered()) {
+        showToast("Arkadaş eklemek için önce Kayıt Olmalısın!", "warn", true);
+        return;
+      }
+      if (typeof window.FB === 'undefined' || !firebaseUid) {
+        showToast("Sunucuya bağlanılıyor, birazdan tekrar dene.", "warn");
+        return;
+      }
+      if (uid === firebaseUid || friendsMap[uid]) return;
+      const { db, ref, update } = window.FB;
+      const t = Date.now();
+      const updates = {};
+      updates[`friends/${firebaseUid}/${uid}`] = { status: 'sent', t };
+      updates[`friends/${uid}/${firebaseUid}`] = { status: 'received', t };
+      update(ref(db), updates)
+        .then(() => showToast("Arkadaşlık isteği gönderildi!", "success"))
+        .catch(() => showToast("İstek gönderilemedi. Firebase kurallarını güncellediğinden emin ol.", "error"));
+    }
+
+    function acceptFriend(uid) {
+      if (!isRegistered() || typeof window.FB === 'undefined' || !firebaseUid) return;
+      const { db, ref, update } = window.FB;
+      const t = Date.now();
+      const updates = {};
+      updates[`friends/${firebaseUid}/${uid}`] = { status: 'friends', t };
+      updates[`friends/${uid}/${firebaseUid}`] = { status: 'friends', t };
+      update(ref(db), updates)
+        .then(() => showToast(`${userNameOf(uid)} artık arkadaşın!`, "success"))
+        .catch(() => showToast("İstek kabul edilemedi.", "error"));
+    }
+
+    function rejectFriend(uid) {
+      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+      const { db, ref, update } = window.FB;
+      const updates = {};
+      updates[`friends/${firebaseUid}/${uid}`] = null;
+      updates[`friends/${uid}/${firebaseUid}`] = null;
+      update(ref(db), updates)
+        .then(() => showToast("İstek reddedildi.", "info"))
+        .catch(() => showToast("İşlem yapılamadı.", "error"));
+    }
+
+    // ==================== v1.3: BİLDİRİMLER ====================
+    function pendingRequestUids() {
+      return Object.keys(friendsMap).filter(u => friendsMap[u] && friendsMap[u].status === 'received');
+    }
+
+    function updateBadges() {
+      const reqs = pendingRequestUids().length;
+      let dmConvs = 0, dmMsgs = 0;
+      dmStore.forEach((st, fuid) => {
+        const n = dmUnreadCount(fuid);
+        if (n > 0) { dmConvs++; dmMsgs += n; }
+      });
+      setBadge($id('notifBadge'), reqs + dmConvs);
+      setBadge($id('dmTabBadge'), dmMsgs);
+      setBadge($id('chatBadgeMobile'), dmMsgs);
+    }
+
+    function renderNotifPanel() {
+      const panel = $id('notifPanel');
+      const box = $id('notifList');
+      if (!panel || !box || panel.classList.contains('hidden')) return;
+
+      const reqs = pendingRequestUids();
+      const convs = [];
+      dmStore.forEach((st, fuid) => {
+        const n = dmUnreadCount(fuid);
+        if (n > 0) convs.push({ fuid, n, last: lastDmMessage(fuid) });
+      });
+
+      if (reqs.length === 0 && convs.length === 0) {
+        box.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Yeni bildirimin yok 🎈</div>`;
+        return;
+      }
+
+      let html = '';
+      if (reqs.length > 0) {
+        html += `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-1">Arkadaşlık İstekleri</div>`;
+        html += reqs.map(uid => {
+          const u = usersMap.get(uid) || {};
+          const id = escapeHtml(uid);
+          return `<div class="flex items-center gap-2.5 p-2.5 rounded-2xl border bg-slate-900/80 border-amber-500/30">
+            <img src="${escapeHtml(userAvatarOf(uid))}" class="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0" alt="PP">
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-xs truncate" style="color:${userColorOf(uid)}">${escapeHtml(userNameOf(uid))}</div>
+              <div class="text-[10px] text-slate-400">sana arkadaşlık isteği gönderdi${friendsMap[uid] && friendsMap[uid].t ? ' • ' + timeAgo(friendsMap[uid].t) : ''}</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button type="button" onclick="acceptFriend('${id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold">Kabul</button>
+              <button type="button" onclick="rejectFriend('${id}')" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-extrabold">Reddet</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      if (convs.length > 0) {
+        html += `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-2">Mesajlar</div>`;
+        html += convs.map(c => {
+          const id = escapeHtml(c.fuid);
+          return `<button type="button" onclick="openDmWith('${id}')" class="w-full text-left flex items-center gap-2.5 p-2.5 rounded-2xl border bg-slate-900/80 border-cyan-500/30 hover:bg-slate-800/80 transition-colors">
+            <img src="${escapeHtml(userAvatarOf(c.fuid))}" class="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0" alt="PP">
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-xs truncate" style="color:${userColorOf(c.fuid)}">${escapeHtml(userNameOf(c.fuid))}</div>
+              <div class="text-[10px] text-slate-300 truncate">${c.last ? escapeHtml(c.last.text) : ''}</div>
+            </div>
+            <span class="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">${c.n}</span>
+          </button>`;
+        }).join('');
+      }
+      box.innerHTML = html;
+    }
+
+    // ==================== v1.3: SOHBET (CANLI + DM) ARAYÜZÜ ====================
+    const chatRendered = new Set();
+    const CHAT_TTL_MS = 10 * 60 * 1000; // canlı sohbet mesajları sunucuda en fazla 10 dk durur, kalıcı kaydedilmez
+    const dmStore = new Map();          // arkadaş uid -> { msgs: Map, ready: bool }
+    let activeChatTab = 'live';
+    let openDmUid = null;
+
+    function chatVisible() {
+      const sb = $id('chatSidebar');
+      return window.matchMedia('(min-width: 768px)').matches || !sb.classList.contains('translate-x-full');
+    }
+
+    function onChatVisibilityChanged() {
+      if (activeChatTab === 'dm' && openDmUid && chatVisible()) markDmRead(openDmUid);
+    }
+
+    function switchChatTab(tab) {
+      activeChatTab = tab;
+      const live = tab === 'live';
+      $id('liveView').classList.toggle('hidden', !live);
+      $id('dmView').classList.toggle('hidden', live);
+      const on = 'bg-cyan-600 text-white shadow';
+      const off = 'text-slate-400 hover:text-slate-200';
+      $id('tabLiveBtn').className = 'py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 ' + (live ? on : off);
+      $id('tabDmBtn').className = 'py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 ' + (!live ? on : off);
+      if (!live) {
+        renderDmList();
+        if (openDmUid) markDmRead(openDmUid);
+      }
+    }
+
+    // Ortak mesaj satırı (canlı sohbet + DM). Çöp kutusu sadece kendi mesajlarında görünür.
+    function buildMsgRow(o) {
+      const row = document.createElement('div');
+      row.dataset.id = o.id;
+      row.className = `flex items-start gap-2.5 p-2.5 rounded-2xl border ${o.isSelf ? "bg-slate-800/80 border-slate-700/80" : "bg-slate-900/80 border-slate-800"}`;
+      const color = safeColor(o.color);
+      const pp = escapeHtml(safeAvatar(o.avatar, o.name, color));
+      const del = o.isSelf
+        ? `<button type="button" data-del="${escapeHtml(o.id)}" title="Mesajı sil" class="text-slate-500 hover:text-rose-400 transition-colors px-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>`
+        : '';
+      row.innerHTML = `
+        <img src="${pp}" alt="PP" class="w-7 h-7 rounded-xl object-cover shrink-0 border border-slate-700 mt-0.5">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-extrabold text-[11px] truncate" style="color: ${color}">${escapeHtml(o.name)}</span>
+            <span class="flex items-center gap-1 shrink-0">
+              <span class="text-[9px] text-slate-500 font-mono-code">${fmtClock(o.time)}</span>${del}
+            </span>
+          </div>
+          <p class="text-slate-200 break-words leading-snug">${escapeHtml(o.text)}</p>
+        </div>`;
+      return row;
+    }
+
+    // ---------- Canlı sohbet (Firebase üzerinden geçici; geçmiş tutulmaz) ----------
+    function appendChatMessage(o) {
+      const box = $id('chatMessages');
+      if (!o.avatar && !o.isSelf) o.avatar = userAvatarOf(o.uid);
+      box.appendChild(buildMsgRow(o));
+      while (box.children.length > 250) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function removeLiveRow(id) {
+      const box = $id('chatMessages');
+      const r = box.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (r) r.remove();
+    }
+
+    function startLiveChatListener() {
+      const { db, ref, query, limitToLast, onChildAdded, onChildChanged, onValue } = window.FB;
+      const q = query(ref(db, 'chat'), limitToLast(20));
+      let ready = false;
+
+      onChildAdded(q, (snap) => {
+        const id = snap.key;
+        if (chatRendered.has(id)) return;
+        const m = snap.val();
+        if (!m || !m.user || !m.text || m.deleted) return;
+        const created = Number(m.createdAt) || 0;
+        // Eski sürümden kalan geçmiş mesajları gösterme
+        if (!ready && (!created || Date.now() - created > 120000)) return;
+        chatRendered.add(id);
+        appendChatMessage({
+          id, uid: m.uid, name: String(m.user), color: m.color, text: String(m.text),
+          time: created || Date.now(), isSelf: m.uid === firebaseUid
+        });
+        if (ready && m.uid !== firebaseUid) audio.playMessageSound();
+      }, (err) => console.warn("Canlı sohbet okunamadı:", err));
+
+      onChildChanged(q, (snap) => {
+        const m = snap.val();
+        if (m && m.deleted) removeLiveRow(snap.key);
+      });
+
+      onValue(q, () => { ready = true; }, { onlyOnce: true });
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      if (!isRegistered()) {
+        showToast("Sohbete yazmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
+        return;
+      }
+      const input = $id('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      if (typeof window.FB === 'undefined' || !firebaseUid) {
+        showToast("Sunucuya bağlanılıyor, birazdan tekrar dene.", "warn");
+        return;
+      }
+
+      const { db, ref, push, set, remove, onDisconnect } = window.FB;
+      const r = push(ref(db, 'chat'));
+      const id = r.key;
+      const label = `${userProfile.name} (${userProfile.id})`;
+
+      chatRendered.add(id);
+      appendChatMessage({ id, uid: firebaseUid, name: label, color: userProfile.nameColor, avatar: userProfile.avatar, text, time: Date.now(), isSelf: true });
+
+      const od = onDisconnect(r);
+      od.remove().catch(() => {});
+      set(r, { uid: firebaseUid, user: label, text, color: userProfile.nameColor, createdAt: Date.now() })
+        .catch(() => {
+          showToast("Mesaj gönderilemedi.", "error");
+          removeLiveRow(id);
+        });
+      setTimeout(() => {
+        remove(r).catch(() => {});
+        od.cancel().catch(() => {});
+      }, CHAT_TTL_MS);
+
+      input.value = "";
+    }
+
+    function deleteLiveMessage(id) {
+      removeLiveRow(id);
+      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+      const { db, ref, update, remove } = window.FB;
+      const r = ref(db, `chat/${id}`);
+      // Önce "silindi" işareti (diğer ekranlardan da kalksın), sonra düğümü kaldır
+      update(r, { deleted: true })
+        .then(() => setTimeout(() => remove(r).catch(() => {}), 1500))
+        .catch(() => {});
+    }
+
+    // ---------- DM (Firebase'e kaydedilir, sadece arkadaşlar) ----------
+    function dmPairPath(a, b) {
+      return a < b ? `dms/${a}/${b}` : `dms/${b}/${a}`;
+    }
+
+    function getDmLastRead(fuid) {
+      try { return Number(localStorage.getItem(`pxdm_read_${firebaseUid}_${fuid}`)) || 0; } catch (e) { return 0; }
+    }
+
+    function setDmLastRead(fuid, t) {
+      try { localStorage.setItem(`pxdm_read_${firebaseUid}_${fuid}`, String(t)); } catch (e) {}
+    }
+
+    function dmUnreadCount(fuid) {
+      const st = dmStore.get(fuid);
+      if (!st) return 0;
+      const lr = getDmLastRead(fuid);
+      let n = 0;
+      st.msgs.forEach(m => { if (m.uid !== firebaseUid && m.t > lr) n++; });
+      return n;
+    }
+
+    function lastDmMessage(fuid) {
+      const st = dmStore.get(fuid);
+      if (!st) return null;
+      let last = null;
+      st.msgs.forEach(m => { if (!last || m.t >= last.t) last = m; });
+      return last;
+    }
+
+    function markDmRead(fuid) {
+      const st = dmStore.get(fuid);
+      if (!st) return;
+      let maxT = getDmLastRead(fuid);
+      st.msgs.forEach(m => { if (m.uid !== firebaseUid && m.t > maxT) maxT = m.t; });
+      setDmLastRead(fuid, maxT);
+      updateBadges();
+      renderDmList();
+      renderNotifPanel();
+    }
+
+    function attachDmListener(fuid) {
+      if (dmStore.has(fuid) || typeof window.FB === 'undefined' || !firebaseUid) return;
+      const st = { msgs: new Map(), ready: false };
+      dmStore.set(fuid, st);
+      const { db, ref, query, limitToLast, onChildAdded, onChildRemoved, onValue } = window.FB;
+      const q = query(ref(db, dmPairPath(firebaseUid, fuid)), limitToLast(80));
+      onChildAdded(q, (snap) => onDmAdded(fuid, snap.key, snap.val()), (err) => console.warn("DM okunamadı (Firebase kurallarını güncelledin mi?):", err));
+      onChildRemoved(q, (snap) => onDmRemoved(fuid, snap.key));
+      onValue(q, () => { st.ready = true; updateBadges(); renderDmList(); }, { onlyOnce: true });
+    }
+
+    function dmIsActive(fuid) {
+      return activeChatTab === 'dm' && openDmUid === fuid && chatVisible();
+    }
+
+    function onDmAdded(fuid, id, m) {
+      const st = dmStore.get(fuid);
+      if (!st || !m || typeof m.text !== 'string') return;
+      const msg = { id, uid: m.uid, text: m.text, t: Number(m.t) || 0 };
+      st.msgs.set(id, msg);
+      const mine = msg.uid === firebaseUid;
+
+      if (openDmUid === fuid) {
+        const box = $id('dmMessages');
+        if (!box.querySelector(`[data-id="${CSS.escape(id)}"]`)) {
+          box.appendChild(dmRow(msg));
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+      if (st.ready && !mine) {
+        audio.playMessageSound();
+        if (!dmIsActive(fuid)) showToast(`💬 ${userNameOf(fuid)}: ${msg.text.length > 40 ? msg.text.slice(0, 40) + '…' : msg.text}`, "info");
+      }
+      if (dmIsActive(fuid)) markDmRead(fuid);
+      else { updateBadges(); renderDmList(); renderNotifPanel(); }
+    }
+
+    function onDmRemoved(fuid, id) {
+      const st = dmStore.get(fuid);
+      if (!st) return;
+      st.msgs.delete(id);
+      if (openDmUid === fuid) {
+        const r = $id('dmMessages').querySelector(`[data-id="${CSS.escape(id)}"]`);
+        if (r) r.remove();
+      }
+      updateBadges();
+      renderDmList();
+      renderNotifPanel();
+    }
+
+    function dmRow(m) {
+      const mine = m.uid === firebaseUid;
+      return buildMsgRow({
+        id: m.id, uid: m.uid, name: mine ? (userProfile ? userProfile.name : 'Sen') : userNameOf(m.uid),
+        color: mine ? (userProfile && userProfile.nameColor) : userColorOf(m.uid),
+        avatar: userAvatarOf(m.uid), text: m.text, time: m.t, isSelf: mine
+      });
+    }
+
+    function renderDmList() {
+      const box = $id('dmListView');
+      if (!box) return;
+      const friends = Object.keys(friendsMap).filter(u => friendsMap[u] && friendsMap[u].status === 'friends');
+      if (friends.length === 0) {
+        box.innerHTML = `<div class="text-center py-10 px-4">
+          <div class="text-4xl mb-2">💬</div>
+          <div class="font-extrabold text-sm text-white mb-1">Henüz arkadaşın yok</div>
+          <p class="text-xs text-slate-400 leading-relaxed">Sadece arkadaşlar birbirine DM atabilir. Sağ üstteki 👥 butonundan Topluluk sekmesine bakıp arkadaş ekleyebilirsin.</p>
+        </div>`;
+        return;
+      }
+      const rows = friends.map(uid => {
+        const last = lastDmMessage(uid);
+        return { uid, last, n: dmUnreadCount(uid), u: usersMap.get(uid) || {} };
+      }).sort((a, b) => ((b.last ? b.last.t : 0) - (a.last ? a.last.t : 0)) || userNameOf(a.uid).localeCompare(userNameOf(b.uid), 'tr'));
+
+      box.innerHTML = rows.map(r => {
+        const id = escapeHtml(r.uid);
+        const u = Object.assign({ name: userNameOf(r.uid) }, r.u);
+        const preview = r.last ? ((r.last.uid === firebaseUid ? 'Sen: ' : '') + r.last.text) : 'Sohbeti başlat';
+        return `<button type="button" onclick="openDmConversation('${id}')" class="w-full text-left flex items-center gap-2.5 p-2.5 rounded-2xl border bg-slate-900/80 border-slate-800 hover:bg-slate-800/80 transition-colors">
+          ${avatarWithDot(u)}
+          <div class="min-w-0 flex-1">
+            <div class="font-extrabold text-xs truncate" style="color:${userColorOf(r.uid)}">${escapeHtml(userNameOf(r.uid))}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(preview)}</div>
+          </div>
+          ${r.n > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">${r.n}</span>` : ''}
+        </button>`;
+      }).join('');
+    }
+
+    function updateDmHeader() {
+      if (!openDmUid) return;
+      const u = Object.assign({ name: userNameOf(openDmUid) }, usersMap.get(openDmUid) || {});
+      $id('dmConvName').innerText = userNameOf(openDmUid);
+      $id('dmConvName').style.color = userColorOf(openDmUid);
+      $id('dmConvStatus').innerHTML = presenceText(u);
+      $id('dmConvAvatar').src = userAvatarOf(openDmUid);
+    }
+
+    function openDmConversation(fuid) {
+      const f = friendsMap[fuid];
+      if (!f || f.status !== 'friends') {
+        showToast("Sadece arkadaşlarına DM atabilirsin.", "warn");
+        return;
+      }
+      attachDmListener(fuid);
+      openDmUid = fuid;
+      $id('dmListView').classList.add('hidden');
+      $id('dmConvView').classList.remove('hidden');
+      updateDmHeader();
+      const box = $id('dmMessages');
+      box.innerHTML = '';
+      const st = dmStore.get(fuid);
+      if (st) {
+        [...st.msgs.values()].sort((a, b) => (a.t - b.t) || (a.id < b.id ? -1 : 1)).forEach(m => box.appendChild(dmRow(m)));
+      }
+      box.scrollTop = box.scrollHeight;
+      if (chatVisible()) markDmRead(fuid);
+      setTimeout(() => { const i = $id('dmInput'); if (i && window.innerWidth >= 768) i.focus(); }, 50);
+    }
+
+    function backToDmList() {
+      openDmUid = null;
+      $id('dmConvView').classList.add('hidden');
+      $id('dmListView').classList.remove('hidden');
+      renderDmList();
+    }
+
+    // 👥 ve 🔔 panellerinden DM'e geçiş
+    function openDmWith(fuid) {
+      const f = friendsMap[fuid];
+      if (!f || f.status !== 'friends') {
+        showToast("Sadece arkadaşlarına DM atabilirsin.", "warn");
+        return;
+      }
+      closeOverlayPanels();
+      $id('chatSidebar').classList.remove('translate-x-full');
+      switchChatTab('dm');
+      openDmConversation(fuid);
+    }
+
+    function sendDmMessage(e) {
+      e.preventDefault();
+      if (!isRegistered()) {
+        showToast("DM atmak için önce Kayıt Olmalısın!", "warn", true);
+        return;
+      }
+      if (!openDmUid) return;
+      const f = friendsMap[openDmUid];
+      if (!f || f.status !== 'friends') {
+        showToast("Sadece arkadaşlarına DM atabilirsin.", "warn");
+        return;
+      }
+      const input = $id('dmInput');
+      const text = input.value.trim();
+      if (!text) return;
+      if (typeof window.FB === 'undefined' || !firebaseUid) {
+        showToast("Sunucuya bağlanılıyor, birazdan tekrar dene.", "warn");
+        return;
+      }
+      const { db, ref, push, set } = window.FB;
+      const r = push(ref(db, dmPairPath(firebaseUid, openDmUid)));
+      set(r, { uid: firebaseUid, text, t: Date.now() })
+        .catch(() => showToast("DM gönderilemedi. Firebase kurallarını güncellediğinden emin ol.", "error"));
+      input.value = "";
+    }
+
+    function deleteDmMessage(fuid, id) {
+      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+      const { db, ref, remove } = window.FB;
+      remove(ref(db, `${dmPairPath(firebaseUid, fuid)}/${id}`))
+        .catch(() => showToast("Mesaj silinemedi.", "error"));
+    }
+
+    // ==================== v1.3: BAŞLANGIÇ ====================
+    function initV13UI() {
+      $id('chatMessages').addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-del]');
+        if (b) deleteLiveMessage(b.dataset.del);
+      });
+      $id('dmMessages').addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-del]');
+        if (b && openDmUid) deleteDmMessage(openDmUid, b.dataset.del);
+      });
+      switchChatTab('live');
+      renderSettingsUI();
+      updateLiveClockAndSkyIcon();
+      setInterval(updateLiveClockAndSkyIcon, 1000);
+      setInterval(() => { if (!$id('socialPanel').classList.contains('hidden')) renderSocialList(); }, 30000);
     }
 
     // ==================== BAŞLATMA ====================
@@ -2331,6 +3587,7 @@
       initMQTT();
       initFirebaseRealtime();
       startSkyAnimationLoop();
+      initV13UI();
     };
   </script>
 </body>
