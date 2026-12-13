@@ -5,18 +5,18 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PİXEL-ART v1.3</title>
+  <title>PİXEL-ART v1.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
-  <!-- Firebase v13.5.0 SDK -->
+  <!-- Firebase v13.5.0 SDK (Realtime Database + Anonymous Auth + Analytics) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-    import { getDatabase, ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onDisconnect } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+    import { getDatabase, ref, set, get, push, update, onChildAdded, onChildChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDwzTlkYksmda4vdhJCpjuiIxHw8qHB_bM",
@@ -37,7 +37,7 @@
     window.FB = {
       auth, db,
       signInAnonymously, onAuthStateChanged,
-      ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onDisconnect
+      ref, set, get, push, update, onChildAdded, onChildChanged
     };
   </script>
 
@@ -46,7 +46,7 @@
     .font-mono-code { font-family: 'JetBrains Mono', monospace; }
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
     .glass-panel {
-      background: rgba(13, 19, 34, 0.90);
+      background: rgba(13, 19, 34, 0.88);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.16);
@@ -58,13 +58,10 @@
 </head>
 <body class="h-full flex flex-col overflow-hidden bg-[#060911] text-slate-100">
 
-  <!-- ARKA PLAN MÜZİĞİ -->
-  <audio id="bgMusicAudio" src="music.mp3" loop preload="auto"></audio>
-
   <!-- TOAST BİLDİRİM KUTUSU -->
   <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md items-center"></div>
 
-  <!-- ERİŞİM KODU YÖNLENDİRME ONAY PENCERESİ -->
+  <!-- ERİŞİM KODU YÖNLENDİRME ONAY PENCERESİ ("Kod ne?") -->
   <div id="codeHelpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
     <div class="glass-panel rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-amber-500/30 text-center">
       <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center mx-auto mb-3 text-2xl">
@@ -103,6 +100,7 @@
       </div>
 
       <form id="registerForm" onsubmit="submitRegistration(event)" class="space-y-4">
+        <!-- Erişim Kodu -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="text-xs font-bold uppercase tracking-wider text-indigo-300">Erişim Kodu</label>
@@ -114,12 +112,14 @@
                  class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono-code focus:outline-none focus:border-indigo-500">
         </div>
 
+        <!-- Oyuncu Adı -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Oyuncu Adı</label>
           <input type="text" id="regNameInput" required maxlength="18" placeholder="Örn: PikselUstası"
                  class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
         </div>
 
+        <!-- Profil Fotoğrafı (Cihazdan) -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Profil Fotoğrafı (Cihazdan)</label>
           <div class="flex items-center gap-3.5 bg-slate-900/70 border border-slate-800 rounded-2xl p-3">
@@ -134,6 +134,7 @@
           </div>
         </div>
 
+        <!-- İsim Rengi -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Sohbet İsim Rengi</label>
           <div id="nameColorPicker" class="flex items-center gap-2 flex-wrap"></div>
@@ -147,150 +148,22 @@
     </div>
   </div>
 
-  <!-- AYARLAR MODALI -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
-    <div class="glass-panel rounded-3xl p-6 max-w-md w-full shadow-2xl border border-cyan-500/30 relative">
-      <button onclick="closeSettingsModal()" class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-
-      <div class="flex items-center gap-3 mb-5">
-        <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center text-lg">
-          <i class="fa-solid fa-sliders"></i>
-        </div>
-        <div>
-          <h2 class="text-base font-black text-white">Oyun Ayarları</h2>
-          <p class="text-[11px] text-slate-400">Performans, müzik ve ses efektlerini yönet</p>
-        </div>
-      </div>
-
-      <div class="space-y-4">
-        <!-- Arka Plan Grafik Ayarları -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-white">Arka Plan Grafikleri</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Kapalıyken sadece gündüz/gece, güneş ve ay görünür</div>
-            </div>
-            <button id="bgGraphicsToggleBtn" onclick="toggleBgGraphics()" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950">
-              Açık
-            </button>
-          </div>
-        </div>
-
-        <!-- Müzik Ayarları -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-white">Arka Plan Müziği (music.mp3)</div>
-              <div class="text-[11px] text-slate-400">Oyun içi fon müziği</div>
-            </div>
-            <button id="musicToggleBtn" onclick="toggleMusicSetting()" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950">
-              Açık
-            </button>
-          </div>
-          <div>
-            <div class="flex justify-between text-[11px] font-mono-code text-slate-300 mb-1">
-              <span>Müzik Sesi</span>
-              <span id="musicVolLabel" class="text-cyan-300 font-bold">%50</span>
-            </div>
-            <input type="range" id="musicVolSlider" min="0" max="100" value="50" oninput="changeMusicVolume(this.value)"
-                   class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
-          </div>
-        </div>
-
-        <!-- Efekt Sesleri Ayarları -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-white">Efekt Sesleri</div>
-              <div class="text-[11px] text-slate-400">Boyama, mesaj, bildirim ve uyarı sesleri</div>
-            </div>
-            <button id="sfxToggleBtn" onclick="toggleSfxSetting()" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950">
-              Açık
-            </button>
-          </div>
-          <div>
-            <div class="flex justify-between text-[11px] font-mono-code text-slate-300 mb-1">
-              <span>Efekt Sesi</span>
-              <span id="sfxVolLabel" class="text-emerald-300 font-bold">%70</span>
-            </div>
-            <input type="range" id="sfxVolSlider" min="0" max="100" value="70" oninput="changeSfxVolume(this.value)"
-                   class="w-full accent-emerald-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TOPLULUK / SIRALAMA / İTTİFAKLAR MODALI (👥) -->
-  <div id="communityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
-    <div class="glass-panel rounded-3xl p-5 max-w-lg w-full shadow-2xl border border-indigo-500/30 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between mb-3 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span class="text-xl">👥</span>
-          <h2 class="text-base font-black text-white">Oyuncular & Topluluk</h2>
-        </div>
-        <button onclick="closeCommunityModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- Üst Paneller (Sekmeler) -->
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 mb-3 shrink-0">
-        <button onclick="switchCommunityTab('ranking')" id="tabBtnRanking" class="py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition-all">
-          🏆 Sıralama
-        </button>
-        <button onclick="switchCommunityTab('community')" id="tabBtnCommunity" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition-all">
-          🌍 Topluluk
-        </button>
-        <button onclick="switchCommunityTab('alliances')" id="tabBtnAlliances" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition-all">
-          🛡️ İttifaklar
-        </button>
-      </div>
-
-      <!-- İçerik Listesi -->
-      <div id="communityTabContent" class="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin"></div>
-    </div>
-  </div>
-
-  <!-- BİLDİRİMLER MODALI (🔔) -->
-  <div id="notificationsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
-    <div class="glass-panel rounded-3xl p-5 max-w-md w-full shadow-2xl border border-amber-500/30 flex flex-col max-h-[82vh]">
-      <div class="flex items-center justify-between mb-3 shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="text-lg">🔔</span>
-          <h2 class="text-base font-black text-white">Bildirimler</h2>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button onclick="clearGeneralNotifications()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">
-            Temizle
-          </button>
-          <button onclick="closeNotificationsModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="notificationsList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 scrollbar-thin"></div>
-    </div>
-  </div>
-
-  <!-- ÜST NAVİGASYON BARI -->
+  <!-- ÜST NAVİGASYON BARI (SOL ÜST: KAYIT/PROFİL | ORTA: PİXEL-ART | SAĞ ÜST: PROJELERİM) -->
   <header class="glass-panel border-b border-slate-800/80 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 z-30 shrink-0">
 
-    <!-- SOL ÜST: Kayıt Ol veya Profil Kartı + Enerji -->
+    <!-- SOL ÜST: Kayıt Ol Butonu veya Kayıtlı Oyuncu Kartı -->
     <div class="flex items-center gap-2 min-w-0">
       <button id="guestRegisterBtn" onclick="openRegisterModal()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0">
         <i class="fa-solid fa-user-plus"></i>
         <span>Kayıt Ol</span>
       </button>
 
+      <!-- Kayıtlı Kullanıcı Profil Bilgisi -->
       <div id="userProfileCard" class="hidden items-center gap-2 bg-slate-900/90 border border-slate-700/70 rounded-2xl px-2 py-1 min-w-0">
         <img id="headerUserAvatar" src="" alt="PP" class="w-8 h-8 rounded-xl object-cover border border-indigo-400/50 shrink-0">
         <div class="min-w-0 pr-1">
           <div class="flex items-center gap-1.5">
-            <span id="headerUserName" class="font-extrabold text-xs truncate max-w-[72px] sm:max-w-[110px]">Oyuncu</span>
+            <span id="headerUserName" class="font-extrabold text-xs truncate max-w-[76px] sm:max-w-[115px]">Oyuncu</span>
             <span id="headerUserLevel" class="px-1.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono-code text-[10px] font-bold shrink-0">Lv.1</span>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono-code">
@@ -304,6 +177,7 @@
         </button>
       </div>
 
+      <!-- Enerji / Piksel Hakkı Sayacı -->
       <div id="pixelQuotaBadge" class="hidden items-center gap-1.5 bg-slate-900/90 border border-emerald-500/30 rounded-2xl px-2.5 py-1.5 shrink-0">
         <i class="fa-solid fa-bolt text-emerald-400 text-xs"></i>
         <div>
@@ -315,15 +189,15 @@
       </div>
     </div>
 
-    <!-- ORTA: Oyun Başlığı -->
-    <div class="hidden xl:flex items-center gap-2.5">
+    <!-- ORTA: Oyun Başlığı & Bağlantı Durumu -->
+    <div class="hidden lg:flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-md">
         <i class="fa-solid fa-border-all text-white text-sm"></i>
       </div>
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-black text-base tracking-wider bg-gradient-to-r from-white via-cyan-200 to-indigo-300 bg-clip-text text-transparent">PİXEL-ART</h1>
-          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.3</span>
+          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.2</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
           <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -332,30 +206,17 @@
       </div>
     </div>
 
-    <!-- SAĞ ÜST: 👥 Topluluk + 🔔 Bildirimler + ⚙️ Ayarlar + Izgara + Projelerim + Mobil Chat -->
+    <!-- SAĞ ÜST: Proje Alanı Butonu + Izgara + Chat -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <!-- 👥 Oyuncular / Sıralama / Topluluk / İttifaklar -->
-      <button onclick="openCommunityModal('ranking')" title="Oyuncular, Sıralama ve İttifaklar" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition-colors flex items-center gap-1">
-        <span>👥</span>
-      </button>
-
-      <!-- 🔔 Bildirimler -->
-      <button onclick="openNotificationsModal()" title="Bildirimler" class="relative p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs text-amber-300 transition-colors">
-        <i class="fa-solid fa-bell"></i>
-        <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white font-mono-code text-[10px] font-black flex items-center justify-center">0</span>
-      </button>
-
-      <!-- ⚙️ Ayarlar -->
-      <button onclick="openSettingsModal()" title="Ayarlar" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs transition-colors">
-        <i class="fa-solid fa-gear"></i>
-      </button>
-
-      <!-- Izgara -->
-      <button onclick="toggleGrid()" id="gridBtn" title="Izgara Çizgileri" class="hidden sm:flex p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors">
+      <button onclick="toggleGrid()" id="gridBtn" title="Izgara Çizgileri" class="p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors">
         <i class="fa-solid fa-table-cells"></i>
       </button>
 
-      <!-- Projelerim -->
+      <button onclick="toggleAudio()" id="audioBtn" title="Ses Efektleri" class="hidden sm:flex p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition-colors">
+        <i class="fa-solid fa-volume-high"></i>
+      </button>
+
+      <!-- PROJE ALANI BUTONU (SAĞ ÜST) -->
       <button onclick="toggleProjectPanel()" id="projectToggleBtn" class="px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-blue-600/25 flex items-center gap-1.5 transition-all active:scale-95">
         <i class="fa-solid fa-layer-group"></i>
         <span class="hidden sm:inline">Projelerim</span>
@@ -372,12 +233,12 @@
   <!-- ANA ÇALIŞMA ALANI -->
   <div class="flex-1 flex relative overflow-hidden">
 
-    <!-- KANVAS ALANI -->
+    <!-- KANVAS ALANI (600x600 = 360.000 PİKSEL) -->
     <div id="canvasViewport" class="flex-1 relative bg-[#060911] flex items-center justify-center overflow-hidden cursor-none">
       <canvas id="worldCanvas"></canvas>
 
-      <!-- PİKSEL BİLGİ KARTI -->
-      <div id="pixelInspectTooltip" class="hidden fixed z-40 pointer-events-none glass-panel border border-amber-400/50 rounded-2xl px-3.5 py-2.5 shadow-2xl text-xs max-w-[240px]">
+      <!-- PİKSEL BİLGİ KARTI (PC 5sn Hover / Mobil 3sn Basılı Tutma) -->
+      <div id="pixelInspectTooltip" class="hidden fixed z-40 pointer-events-none glass-panel border border-amber-400/50 rounded-2xl px-3.5 py-2.5 shadow-2xl text-xs max-w-[240px] transition-opacity duration-150">
         <div class="flex items-center gap-2 mb-1">
           <span id="inspectColorDot" class="w-3.5 h-3.5 rounded-md border border-white/60 shrink-0"></span>
           <span id="inspectCoordText" class="font-mono-code font-bold text-cyan-300 text-[11px]">X: 0, Y: 0</span>
@@ -386,7 +247,7 @@
         <div id="inspectTimeText" class="text-[10px] text-slate-300 font-mono-code mt-0.5">—</div>
       </div>
 
-      <!-- Sol Alt Zoom, Saat & Versiyon (v1.3) -->
+      <!-- Sol Alt Zoom, Saat & Versiyon (v1.2) -->
       <div class="absolute bottom-24 sm:bottom-5 left-4 flex flex-col items-start gap-2 z-20">
         <div class="flex flex-col glass-panel rounded-2xl p-1 gap-1 shadow-2xl">
           <button onclick="zoomInButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-xl transition-colors active:scale-90" title="Yakınlaş">
@@ -402,11 +263,12 @@
           </button>
         </div>
 
+        <!-- Gerçek Zamanlı Saat & Versiyon v1.2 -->
         <div class="glass-panel px-3 py-1.5 rounded-xl border border-slate-700/70 shadow-lg flex items-center gap-2 text-[11px] font-mono-code">
           <i id="skyPhaseIcon" class="fa-solid fa-sun text-amber-400"></i>
           <span id="liveClockDisplay" class="font-bold text-slate-100">12:00:00</span>
           <span class="text-slate-600">|</span>
-          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.3</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.2</span>
         </div>
       </div>
 
@@ -443,8 +305,10 @@
           </div>
         </div>
 
+        <!-- PROJE SEKMELERİ (Birden fazla proje arası hızlı geçiş) -->
         <div id="projectTabsList" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2.5 border-b border-slate-800 scrollbar-thin"></div>
 
+        <!-- Aktif Proje Detayları -->
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <input type="text" id="activeProjectNameInput" onchange="renameActiveProject(this.value)" maxlength="20"
@@ -454,6 +318,7 @@
             </button>
           </div>
 
+          <!-- Adım 1: Mavi Alan Seç -->
           <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
             <div class="flex items-center justify-between mb-2">
               <span class="text-[11px] font-bold text-slate-300 uppercase">1. Seçim Alanı</span>
@@ -465,6 +330,7 @@
             </button>
           </div>
 
+          <!-- Adım 2: Cihazdan Fotoğraf Seç -->
           <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
             <div class="flex items-center justify-between mb-2">
               <span class="text-[11px] font-bold text-slate-300 uppercase">2. Görsel Yükle</span>
@@ -477,6 +343,7 @@
             <input type="file" id="projectImageInput" accept="image/*" onchange="handleProjectImageSelect(event)" class="hidden">
           </div>
 
+          <!-- İlerleme ve Boya Butonu -->
           <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-slate-400">İşlenen Piksel:</span>
@@ -495,67 +362,32 @@
       </div>
     </div>
 
-    <!-- SAĞ SOHBET PANELİ (CANLI SOHBET + DM SEKMELİ) -->
+    <!-- SAĞ SOHBET PANELİ -->
     <aside id="chatSidebar" class="w-full md:w-80 glass-panel border-l border-slate-800/90 flex flex-col absolute md:relative inset-0 z-30 transform translate-x-full md:translate-x-0 transition-transform duration-300">
-      <!-- Sohbet Modu Sekmeleri -->
-      <div class="p-2.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
-        <div class="grid grid-cols-2 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 flex-1">
-          <button onclick="switchChatMode('public')" id="chatTabPublic" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-cyan-600 text-white transition-all flex items-center justify-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span>
-            Canlı Sohbet
-          </button>
-          <button onclick="switchChatMode('dm')" id="chatTabDm" class="py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-all flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-lock text-[10px]"></i>
-            DM
-          </button>
+      <div class="p-3 border-b border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span class="font-extrabold text-xs uppercase tracking-wider text-slate-200">Canlı Sohbet</span>
         </div>
-        <button onclick="toggleChat()" class="md:hidden w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center shrink-0">
+        <button onclick="toggleChat()" class="md:hidden w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <!-- CANLI SOHBET BÖLÜMÜ (Firebase'e kaydedilmez, anlık akar) -->
-      <div id="publicChatSection" class="flex-1 flex flex-col min-h-0">
-        <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
-          <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
-            ❄️ <strong>PİXEL-ART v1.3 Kış Güncellemesi!</strong><br>
-            Canlı sohbet anlıktır ve kaydedilmez. Özel mesaj (DM) için Topluluk sekmesinden arkadaş ekleyebilirsin!
-          </div>
+      <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
+        <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
+          🎨 <strong>PİXEL-ART v1.2'ye Hoş Geldin!</strong><br>
+          600×600 kanaviçede 360.000 piksel seni bekliyor. Kayıt olup kodunu girerek boyamaya ve sohbete katılabilirsin!
         </div>
-
-        <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
-          <input type="text" id="chatInput" maxlength="150" placeholder="Herkese anlık mesaj yaz..."
-                 class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
-          <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
-            <i class="fa-solid fa-paper-plane"></i>
-          </button>
-        </form>
       </div>
 
-      <!-- DM BÖLÜMÜ (Sadece arkadaşlar, Firebase'de kalıcı) -->
-      <div id="dmChatSection" class="hidden flex-1 flex flex-col min-h-0">
-        <!-- Arkadaş Seçici Üst Bar -->
-        <div class="p-2.5 border-b border-slate-800/80 bg-slate-900/60">
-          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Arkadaş Seç (Sadece Arkadaşlar)</label>
-          <select id="dmFriendSelect" onchange="selectDmFriend(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
-            <option value="">-- Arkadaş seç --</option>
-          </select>
-        </div>
-
-        <div id="dmMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs scrollbar-thin">
-          <div class="text-center text-slate-500 py-8 text-[11px]">
-            Özel mesajlaşmak için yukarıdan bir arkadaşını seç.<br>Arkadaş eklemek için sağ üstteki 👥 butonuna tıkla.
-          </div>
-        </div>
-
-        <form onsubmit="sendDmMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
-          <input type="text" id="dmInput" maxlength="300" placeholder="Özel mesaj yaz..."
-                 class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-          <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors">
-            <i class="fa-solid fa-paper-plane"></i>
-          </button>
-        </form>
-      </div>
+      <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
+        <input type="text" id="chatInput" maxlength="150" placeholder="Mesaj yaz..."
+               class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </form>
     </aside>
   </div>
 
@@ -579,17 +411,17 @@
 
   <script>
     // ==================== SABİTLER & YAPILANDIRMA ====================
-    const CANVAS_SIZE = 600;
+    const CANVAS_SIZE = 600; // 600x600 = 360.000 piksel
     const SECRET_ACCESS_CODE = "MSZ800DE";
     const TARHANA_REDIRECT_URL = "https://tarhanachat.com/kase-e855gua";
-    const REGEN_SECONDS = 60;
+    const REGEN_SECONDS = 60; // Her 1 piksel hakkı 1 dakikada (60 sn) dolar
 
     const MQTT_BROKERS = [
       { host: "broker.emqx.io", port: 8084, ssl: true, path: "/mqtt" },
       { host: "broker.hivemq.com", port: 8884, ssl: true, path: "/mqtt" }
     ];
-    const MQTT_TOPIC_PIXEL = "pixel_art_600/pixels/v3";
-    const MQTT_TOPIC_CHAT = "pixel_art_600/chat/v3";
+    const MQTT_TOPIC_PIXEL = "pixel_art_600/pixels/v2";
+    const MQTT_TOPIC_CHAT = "pixel_art_600/chat/v2";
 
     const PALETTE = [
       "#ef4444", "#f97316", "#eab308", "#22c55e", "#10b981", "#06b6d4",
@@ -601,122 +433,9 @@
       "#38bdf8", "#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#f97316"
     ];
 
-    // ==================== AYARLAR (GRAFİK, MÜZİK, EFEKT SESLERİ) ====================
-    let appSettings = {
-      bgGraphics: true,
-      musicEnabled: true,
-      musicVolume: 50,
-      sfxEnabled: true,
-      sfxVolume: 70
-    };
-
-    function loadSettings() {
-      try {
-        const raw = localStorage.getItem("pixel_art_settings_v3");
-        if (raw) appSettings = { ...appSettings, ...JSON.parse(raw) };
-      } catch (e) {}
-      applySettingsToUI();
-    }
-
-    function saveSettings() {
-      try {
-        localStorage.setItem("pixel_art_settings_v3", JSON.stringify(appSettings));
-      } catch (e) {}
-    }
-
-    function applySettingsToUI() {
-      const bgBtn = document.getElementById('bgGraphicsToggleBtn');
-      if (bgBtn) {
-        bgBtn.innerText = appSettings.bgGraphics ? "Açık" : "Kapalı";
-        bgBtn.className = appSettings.bgGraphics
-          ? "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950"
-          : "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-slate-700 text-slate-300";
-      }
-
-      const mBtn = document.getElementById('musicToggleBtn');
-      if (mBtn) {
-        mBtn.innerText = appSettings.musicEnabled ? "Açık" : "Kapalı";
-        mBtn.className = appSettings.musicEnabled
-          ? "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950"
-          : "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-slate-700 text-slate-300";
-      }
-      const mSlider = document.getElementById('musicVolSlider');
-      if (mSlider) mSlider.value = appSettings.musicVolume;
-      const mLabel = document.getElementById('musicVolLabel');
-      if (mLabel) mLabel.innerText = `%${appSettings.musicVolume}`;
-
-      const sBtn = document.getElementById('sfxToggleBtn');
-      if (sBtn) {
-        sBtn.innerText = appSettings.sfxEnabled ? "Açık" : "Kapalı";
-        sBtn.className = appSettings.sfxEnabled
-          ? "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-emerald-500 text-slate-950"
-          : "px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition-all bg-slate-700 text-slate-300";
-      }
-      const sSlider = document.getElementById('sfxVolSlider');
-      if (sSlider) sSlider.value = appSettings.sfxVolume;
-      const sLabel = document.getElementById('sfxVolLabel');
-      if (sLabel) sLabel.innerText = `%${appSettings.sfxVolume}`;
-
-      syncBackgroundMusic();
-    }
-
-    function syncBackgroundMusic() {
-      const el = document.getElementById('bgMusicAudio');
-      if (!el) return;
-      el.volume = Math.max(0, Math.min(1, appSettings.musicVolume / 100));
-      if (appSettings.musicEnabled && appSettings.musicVolume > 0) {
-        el.play().catch(() => {});
-      } else {
-        el.pause();
-      }
-    }
-
-    function openSettingsModal() {
-      applySettingsToUI();
-      const m = document.getElementById('settingsModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeSettingsModal() {
-      const m = document.getElementById('settingsModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function toggleBgGraphics() {
-      appSettings.bgGraphics = !appSettings.bgGraphics;
-      saveSettings();
-      applySettingsToUI();
-      renderCanvas();
-    }
-
-    function toggleMusicSetting() {
-      appSettings.musicEnabled = !appSettings.musicEnabled;
-      saveSettings();
-      applySettingsToUI();
-    }
-
-    function changeMusicVolume(val) {
-      appSettings.musicVolume = Number(val);
-      saveSettings();
-      applySettingsToUI();
-    }
-
-    function toggleSfxSetting() {
-      appSettings.sfxEnabled = !appSettings.sfxEnabled;
-      saveSettings();
-      applySettingsToUI();
-    }
-
-    function changeSfxVolume(val) {
-      appSettings.sfxVolume = Number(val);
-      saveSettings();
-      applySettingsToUI();
-    }
-
-    // ==================== SES EFEKTLERİ MOTORU ====================
+    // ==================== SES EFEKTLERİ ====================
     const audio = {
+      enabled: true,
       ctx: null,
       init() {
         if (!this.ctx) {
@@ -724,91 +443,27 @@
           if (AC) this.ctx = new AC();
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-        syncBackgroundMusic();
-      },
-      getGainLevel(base = 0.2) {
-        if (!appSettings.sfxEnabled || appSettings.sfxVolume <= 0) return 0;
-        return base * (appSettings.sfxVolume / 100);
       },
       playPaintSound() {
-        const vol = this.getGainLevel(0.18);
-        if (vol <= 0) return;
+        if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
         try {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(540, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(920, this.ctx.currentTime + 0.05);
-          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+          osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.045);
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.045);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
           osc.start();
-          osc.stop(this.ctx.currentTime + 0.05);
-        } catch (e) {}
-      },
-      playNoQuotaSound() {
-        const vol = this.getGainLevel(0.22);
-        if (vol <= 0) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(190, this.ctx.currentTime);
-          osc.frequency.linearRampToValueAtTime(125, this.ctx.currentTime + 0.16);
-          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.17);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.17);
-        } catch (e) {}
-      },
-      playMessageSound() {
-        const vol = this.getGainLevel(0.16);
-        if (vol <= 0) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(660, this.ctx.currentTime);
-          osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.06);
-          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.14);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.14);
-        } catch (e) {}
-      },
-      playSnowmanSound() {
-        const vol = this.getGainLevel(0.18);
-        if (vol <= 0) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(980, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(1320, this.ctx.currentTime + 0.09);
-          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.1);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.1);
+          osc.stop(this.ctx.currentTime + 0.045);
         } catch (e) {}
       },
       playLevelUpSound() {
-        const vol = this.getGainLevel(0.2);
-        if (vol <= 0) return;
+        if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
         try {
@@ -818,8 +473,8 @@
           osc.frequency.setValueAtTime(440, this.ctx.currentTime);
           osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.08);
           osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.16);
-          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.32);
+          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.32);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
           osc.start();
@@ -873,18 +528,14 @@
         localStorage.setItem("pixel_art_user_v2", JSON.stringify(userProfile));
       } catch (e) {}
       if (typeof window.FB !== 'undefined' && firebaseUid) {
-        const { db, ref, update } = window.FB;
-        update(ref(db, `users/${firebaseUid}`), {
-          uid: firebaseUid,
+        const { db, ref, set } = window.FB;
+        set(ref(db, `users/${firebaseUid}`), {
           id: userProfile.id,
           name: userProfile.name,
           nameColor: userProfile.nameColor,
-          avatar: userProfile.avatar || "",
           level: userProfile.level,
           totalPlaced: userProfile.totalPlaced,
           maxPixels: userProfile.maxPixels,
-          online: true,
-          lastSeen: Date.now(),
           updatedAt: Date.now()
         }).catch(() => {});
       }
@@ -980,7 +631,7 @@
       }
     }, 1000);
 
-    // ==================== KAYIT MODALI ====================
+    // ==================== KAYIT MODALI & ERİŞİM KODU YÖNLENDİRMESİ ====================
     function openCodeHelpModal() {
       const modal = document.getElementById('codeHelpModal');
       modal.classList.remove('hidden');
@@ -1107,514 +758,7 @@
       showToast(`Hoş geldin ${name}! Artık piksel atabilir ve sohbete yazabilirsin.`, "success");
     }
 
-    // ==================== TOPLULUK, SIRALAMA, İTTİFAKLAR, ARKADAŞLIK & BİLDİRİMLER ====================
-    let allUsersMap = {};
-    let friendsMap = {};
-    let friendRequestsMap = {};
-    let notificationsMap = {};
-    let alliancesMap = {};
-    let activeCommunityTab = "ranking";
-
-    function openCommunityModal(tab = "ranking") {
-      activeCommunityTab = tab;
-      const m = document.getElementById('communityModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      renderCommunityTab();
-    }
-
-    function closeCommunityModal() {
-      const m = document.getElementById('communityModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function switchCommunityTab(tab) {
-      activeCommunityTab = tab;
-      renderCommunityTab();
-    }
-
-    function isUserOnline(u) {
-      if (!u) return false;
-      if (u.online === true && u.lastSeen && (Date.now() - u.lastSeen < 120000)) return true;
-      return false;
-    }
-
-    function renderCommunityTab() {
-      const tabs = {
-        ranking: document.getElementById('tabBtnRanking'),
-        community: document.getElementById('tabBtnCommunity'),
-        alliances: document.getElementById('tabBtnAlliances')
-      };
-      Object.keys(tabs).forEach(k => {
-        if (!tabs[k]) return;
-        tabs[k].className = k === activeCommunityTab
-          ? "py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition-all"
-          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition-all";
-      });
-
-      const box = document.getElementById('communityTabContent');
-      box.innerHTML = "";
-      const usersArr = Object.entries(allUsersMap).map(([uid, data]) => ({ uid, ...data }));
-
-      if (activeCommunityTab === "ranking") {
-        const sorted = [...usersArr].sort((a, b) => (b.totalPlaced || 0) - (a.totalPlaced || 0));
-        if (sorted.length === 0) {
-          box.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">Henüz kayıtlı oyuncu yok.</div>`;
-          return;
-        }
-        sorted.forEach((u, idx) => {
-          const online = isUserOnline(u);
-          const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
-          const row = document.createElement('div');
-          row.className = "flex items-center justify-between gap-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5";
-          row.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-7 text-center font-mono-code font-black text-xs ${idx === 0 ? 'text-amber-400 text-sm' : 'text-slate-400'}">${medal}</span>
-              <img src="${u.avatar || generateDefaultAvatar(u.name, u.nameColor)}" class="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-extrabold text-xs truncate" style="color:${escapeHtml(u.nameColor || '#38bdf8')}">${escapeHtml(u.name || 'Oyuncu')}</span>
-                  <span class="text-[10px] font-mono-code text-slate-400">${escapeHtml(u.id || '')}</span>
-                </div>
-                <div class="flex items-center gap-2 text-[10px] mt-0.5">
-                  <span class="inline-flex items-center gap-1 font-bold ${online ? 'text-emerald-400' : 'text-slate-500'}">
-                    <span class="w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
-                    ${online ? 'Aktif' : 'Çevrimdışı'}
-                  </span>
-                  <span class="text-slate-600">•</span>
-                  <span class="text-indigo-300 font-mono-code">Lv.${u.level || 1}</span>
-                </div>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="font-mono-code font-black text-xs text-cyan-300">${(u.totalPlaced || 0).toLocaleString('tr-TR')} px</div>
-            </div>
-          `;
-          box.appendChild(row);
-        });
-      } else if (activeCommunityTab === "community") {
-        if (usersArr.length === 0) {
-          box.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">Katılan kimse bulunamadı.</div>`;
-          return;
-        }
-        usersArr.forEach(u => {
-          const online = isUserOnline(u);
-          const isMe = firebaseUid && u.uid === firebaseUid;
-          const isFriend = Boolean(friendsMap[u.uid]);
-
-          const row = document.createElement('div');
-          row.className = "flex items-center justify-between gap-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5";
-
-          let actionHtml = "";
-          if (isMe) {
-            actionHtml = `<span class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-bold text-slate-400">Sen</span>`;
-          } else if (isFriend) {
-            actionHtml = `<button onclick="openDmWith('${u.uid}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold">💬 DM At</button>`;
-          } else {
-            actionHtml = `<button onclick="sendFriendRequest('${u.uid}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">+ Arkadaş Ol</button>`;
-          }
-
-          row.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${u.avatar || generateDefaultAvatar(u.name, u.nameColor)}" class="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0">
-              <div class="min-w-0">
-                <div class="font-extrabold text-xs truncate" style="color:${escapeHtml(u.nameColor || '#38bdf8')}">${escapeHtml(u.name || 'Oyuncu')}</div>
-                <div class="flex items-center gap-2 text-[10px] mt-0.5">
-                  <span class="inline-flex items-center gap-1 font-bold ${online ? 'text-emerald-400' : 'text-slate-500'}">
-                    <span class="w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
-                    ${online ? 'Aktif' : 'Çevrimdışı'}
-                  </span>
-                  <span class="text-slate-500 font-mono-code">${escapeHtml(u.id || '')}</span>
-                </div>
-              </div>
-            </div>
-            <div class="shrink-0">${actionHtml}</div>
-          `;
-          box.appendChild(row);
-        });
-      } else if (activeCommunityTab === "alliances") {
-        const createCard = document.createElement('div');
-        createCard.className = "bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-3 mb-2";
-        createCard.innerHTML = `
-          <div class="text-xs font-extrabold text-white mb-2">Yeni İttifak Kur</div>
-          <div class="flex gap-2">
-            <input type="text" id="newAllianceTag" maxlength="4" placeholder="TAG" class="w-16 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-mono-code uppercase text-amber-300">
-            <input type="text" id="newAllianceName" maxlength="20" placeholder="İttifak adı..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white">
-            <button onclick="createAlliance()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Kur</button>
-          </div>
-        `;
-        box.appendChild(createCard);
-
-        const list = Object.entries(alliancesMap).map(([id, d]) => ({ id, ...d }));
-        if (list.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = "text-center text-slate-400 py-6 text-xs";
-          empty.innerText = "Henüz kurulmuş bir ittifak yok. İlk ittifakı sen kur!";
-          box.appendChild(empty);
-        } else {
-          list.forEach(al => {
-            const membersObj = al.members || {};
-            const memberCount = Object.keys(membersObj).length;
-            const joined = firebaseUid && Boolean(membersObj[firebaseUid]);
-            const item = document.createElement('div');
-            item.className = "flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-3";
-            item.innerHTML = `
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/30 text-amber-300 font-mono-code text-[10px] font-black">[${escapeHtml(al.tag || 'CLAN')}]</span>
-                  <span class="font-extrabold text-xs text-white truncate">${escapeHtml(al.name || 'İttifak')}</span>
-                </div>
-                <div class="text-[10px] text-slate-400 mt-1">Kurucu: ${escapeHtml(al.leaderName || 'Oyuncu')} • ${memberCount} Üye</div>
-              </div>
-              <button onclick="${joined ? `leaveAlliance('${al.id}')` : `joinAlliance('${al.id}')`}"
-                      class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${joined ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-cyan-600 hover:bg-cyan-500 text-white'}">
-                ${joined ? 'Ayrıl' : 'Katıl'}
-              </button>
-            `;
-            box.appendChild(item);
-          });
-        }
-      }
-    }
-
-    function createAlliance() {
-      if (!userProfile || !userProfile.registered || !firebaseUid) {
-        showToast("İttifak kurmak için önce Kayıt Olmalısın!", "warn", true);
-        return;
-      }
-      const tag = document.getElementById('newAllianceTag').value.trim().toUpperCase();
-      const name = document.getElementById('newAllianceName').value.trim();
-      if (!tag || !name) {
-        showToast("İttifak etiketi ve adını gir.", "warn");
-        return;
-      }
-      const { db, ref, push, set } = window.FB;
-      const newRef = push(ref(db, 'alliances'));
-      set(newRef, {
-        tag,
-        name,
-        leaderUid: firebaseUid,
-        leaderName: userProfile.name,
-        members: { [firebaseUid]: userProfile.name },
-        createdAt: Date.now()
-      }).then(() => {
-        showToast(`[${tag}] ${name} ittifakı kuruldu!`, "success");
-      }).catch(() => {});
-    }
-
-    function joinAlliance(allianceId) {
-      if (!userProfile || !userProfile.registered || !firebaseUid) {
-        showToast("İttifaka katılmak için önce Kayıt Ol!", "warn", true);
-        return;
-      }
-      const { db, ref, set } = window.FB;
-      set(ref(db, `alliances/${allianceId}/members/${firebaseUid}`), userProfile.name)
-        .then(() => showToast("İttifaka katıldın!", "success"))
-        .catch(() => {});
-    }
-
-    function leaveAlliance(allianceId) {
-      if (!firebaseUid) return;
-      const { db, ref, remove } = window.FB;
-      remove(ref(db, `alliances/${allianceId}/members/${firebaseUid}`))
-        .then(() => showToast("İttifaktan ayrıldın.", "info"))
-        .catch(() => {});
-    }
-
-    function sendFriendRequest(targetUid) {
-      if (!userProfile || !userProfile.registered || !firebaseUid) {
-        showToast("Arkadaşlık isteği göndermek için önce Kayıt Olmalısın!", "warn", true);
-        return;
-      }
-      if (targetUid === firebaseUid) return;
-      if (friendsMap[targetUid]) {
-        showToast("Zaten arkadaşsınız!", "info");
-        return;
-      }
-      const { db, ref, set } = window.FB;
-      set(ref(db, `friendRequests/${targetUid}/${firebaseUid}`), {
-        fromUid: firebaseUid,
-        fromName: userProfile.name,
-        fromId: userProfile.id,
-        fromAvatar: userProfile.avatar || "",
-        fromColor: userProfile.nameColor || "#38bdf8",
-        time: Date.now()
-      }).then(() => {
-        showToast("Arkadaşlık isteği gönderildi! Çevrimdışı olsa bile bildirimlerine düşecek.", "success");
-      }).catch(() => {
-        showToast("İstek gönderilemedi.", "error");
-      });
-    }
-
-    function acceptFriendRequest(senderUid) {
-      if (!firebaseUid || !userProfile) return;
-      const reqData = friendRequestsMap[senderUid];
-      const { db, ref, set, remove, push } = window.FB;
-      const senderInfo = allUsersMap[senderUid] || reqData || { name: "Oyuncu" };
-
-      set(ref(db, `friends/${firebaseUid}/${senderUid}`), {
-        uid: senderUid,
-        name: senderInfo.name || reqData?.fromName || "Oyuncu",
-        id: senderInfo.id || reqData?.fromId || "",
-        avatar: senderInfo.avatar || reqData?.fromAvatar || "",
-        since: Date.now()
-      });
-
-      set(ref(db, `friends/${senderUid}/${firebaseUid}`), {
-        uid: firebaseUid,
-        name: userProfile.name,
-        id: userProfile.id,
-        avatar: userProfile.avatar || "",
-        since: Date.now()
-      });
-
-      remove(ref(db, `friendRequests/${firebaseUid}/${senderUid}`));
-
-      push(ref(db, `notifications/${senderUid}`), {
-        type: "friend_accepted",
-        title: "Arkadaşlık Kabul Edildi",
-        text: `${userProfile.name} arkadaşlık isteğini kabul etti! Artık DM atabilirsiniz.`,
-        time: Date.now()
-      }).catch(() => {});
-
-      showToast("Arkadaşlık isteği kabul edildi!", "success");
-    }
-
-    function rejectFriendRequest(senderUid) {
-      if (!firebaseUid) return;
-      const { db, ref, remove } = window.FB;
-      remove(ref(db, `friendRequests/${firebaseUid}/${senderUid}`))
-        .then(() => showToast("Arkadaşlık isteği reddedildi.", "info"))
-        .catch(() => {});
-    }
-
-    function openNotificationsModal() {
-      renderNotificationsList();
-      const m = document.getElementById('notificationsModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeNotificationsModal() {
-      const m = document.getElementById('notificationsModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function clearGeneralNotifications() {
-      if (!firebaseUid) return;
-      const { db, ref, remove } = window.FB;
-      remove(ref(db, `notifications/${firebaseUid}`)).catch(() => {});
-    }
-
-    function updateNotificationBadge() {
-      const reqCount = Object.keys(friendRequestsMap).length;
-      const notifCount = Object.keys(notificationsMap).length;
-      const total = reqCount + notifCount;
-      const badge = document.getElementById('notifBadge');
-      if (!badge) return;
-      if (total > 0) {
-        badge.innerText = total > 99 ? "99+" : total;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function renderNotificationsList() {
-      const list = document.getElementById('notificationsList');
-      if (!list) return;
-      list.innerHTML = "";
-
-      const reqEntries = Object.entries(friendRequestsMap);
-      const notifEntries = Object.entries(notificationsMap).sort((a, b) => (b[1].time || 0) - (a[1].time || 0));
-
-      if (reqEntries.length === 0 && notifEntries.length === 0) {
-        list.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">Yeni bildirimin yok.</div>`;
-        return;
-      }
-
-      reqEntries.forEach(([senderUid, req]) => {
-        const card = document.createElement('div');
-        card.className = "bg-indigo-950/50 border border-indigo-500/40 rounded-2xl p-3 flex items-center justify-between gap-2";
-        card.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0">
-            <img src="${req.fromAvatar || generateDefaultAvatar(req.fromName, req.fromColor)}" class="w-9 h-9 rounded-xl object-cover border border-indigo-400/50 shrink-0">
-            <div class="min-w-0">
-              <div class="text-[11px] font-black text-indigo-300">Arkadaşlık İsteği</div>
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(req.fromName || 'Oyuncu')} <span class="text-slate-400 font-mono-code text-[10px]">${escapeHtml(req.fromId || '')}</span></div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="acceptFriendRequest('${senderUid}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px]">Kabul Et</button>
-            <button onclick="rejectFriendRequest('${senderUid}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/30 font-bold text-[11px]">Reddet</button>
-          </div>
-        `;
-        list.appendChild(card);
-      });
-
-      notifEntries.forEach(([nId, n]) => {
-        const card = document.createElement('div');
-        card.className = "bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex items-start justify-between gap-2";
-        const timeStr = n.time ? new Date(n.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
-        card.innerHTML = `
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-extrabold text-amber-300">${escapeHtml(n.title || 'Bildirim')}</span>
-              <span class="text-[9px] font-mono-code text-slate-500">${timeStr}</span>
-            </div>
-            <p class="text-xs text-slate-200 mt-0.5 break-words">${escapeHtml(n.text || '')}</p>
-            ${n.senderUid ? `<button onclick="closeNotificationsModal(); openDmWith('${n.senderUid}')" class="mt-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold">DM'i Aç</button>` : ''}
-          </div>
-        `;
-        list.appendChild(card);
-      });
-    }
-
-    // ==================== DM & CANLI SOHBET YÖNETİMİ ====================
-    let activeChatMode = "public";
-    let activeDmFriendUid = "";
-    let activeDmRoomId = "";
-
-    function switchChatMode(mode) {
-      activeChatMode = mode;
-      const pubBtn = document.getElementById('chatTabPublic');
-      const dmBtn = document.getElementById('chatTabDm');
-      const pubSec = document.getElementById('publicChatSection');
-      const dmSec = document.getElementById('dmChatSection');
-
-      if (mode === "public") {
-        pubBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold bg-cyan-600 text-white transition-all flex items-center justify-center gap-1.5";
-        dmBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-all flex items-center justify-center gap-1.5";
-        pubSec.classList.remove('hidden');
-        dmSec.classList.add('hidden');
-      } else {
-        dmBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition-all flex items-center justify-center gap-1.5";
-        pubBtn.className = "py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition-all flex items-center justify-center gap-1.5";
-        dmSec.classList.remove('hidden');
-        pubSec.classList.add('hidden');
-        refreshDmFriendsDropdown();
-      }
-    }
-
-    function openDmWith(friendUid) {
-      closeCommunityModal();
-      const sidebar = document.getElementById('chatSidebar');
-      sidebar.classList.remove('translate-x-full');
-      switchChatMode('dm');
-      refreshDmFriendsDropdown();
-      const sel = document.getElementById('dmFriendSelect');
-      if (sel) sel.value = friendUid;
-      selectDmFriend(friendUid);
-    }
-
-    function refreshDmFriendsDropdown() {
-      const sel = document.getElementById('dmFriendSelect');
-      if (!sel) return;
-      const prev = sel.value || activeDmFriendUid;
-      sel.innerHTML = `<option value="">-- Arkadaş seç (${Object.keys(friendsMap).length}) --</option>`;
-      Object.entries(friendsMap).forEach(([fUid, fData]) => {
-        const liveUser = allUsersMap[fUid] || fData;
-        const opt = document.createElement('option');
-        opt.value = fUid;
-        opt.textContent = `${liveUser.name || 'Arkadaş'} (${isUserOnline(liveUser) ? 'Aktif' : 'Çevrimdışı'})`;
-        sel.appendChild(opt);
-      });
-      if (prev && friendsMap[prev]) {
-        sel.value = prev;
-      }
-    }
-
-    function getDmRoomId(uid1, uid2) {
-      return [uid1, uid2].sort().join("_");
-    }
-
-    function selectDmFriend(friendUid) {
-      activeDmFriendUid = friendUid;
-      const box = document.getElementById('dmMessages');
-      if (!friendUid || !firebaseUid) {
-        activeDmRoomId = "";
-        box.innerHTML = `<div class="text-center text-slate-500 py-8 text-[11px]">Mesajlaşmak için yukarıdan bir arkadaşını seç.</div>`;
-        return;
-      }
-      if (!friendsMap[friendUid]) {
-        showToast("Sadece arkadaşlarınla DM atabilirsin!", "warn");
-        return;
-      }
-
-      const roomId = getDmRoomId(firebaseUid, friendUid);
-      activeDmRoomId = roomId;
-      box.innerHTML = `<div class="text-center text-slate-500 py-4 text-[11px]">Sohbet yükleniyor...</div>`;
-
-      const { db, ref, onValue } = window.FB;
-      onValue(ref(db, `dms/${roomId}`), (snap) => {
-        if (activeDmRoomId !== roomId) return;
-        box.innerHTML = "";
-        if (!snap.exists()) {
-          box.innerHTML = `<div class="text-center text-slate-500 py-8 text-[11px]">Henüz özel mesaj yok. İlk mesajı sen gönder!</div>`;
-          return;
-        }
-        const msgs = Object.values(snap.val()).sort((a, b) => (a.time || 0) - (b.time || 0));
-        msgs.forEach(m => {
-          const isSelf = m.senderUid === firebaseUid;
-          const row = document.createElement('div');
-          row.className = `flex flex-col ${isSelf ? 'items-end' : 'items-start'}`;
-          const tStr = m.time ? new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-          row.innerHTML = `
-            <div class="max-w-[85%] px-3 py-2 rounded-2xl border ${isSelf ? 'bg-indigo-600/35 border-indigo-400/40 text-white' : 'bg-slate-900/90 border-slate-800 text-slate-200'}">
-              <div class="flex items-center justify-between gap-2 text-[9px] text-slate-400 mb-0.5">
-                <span class="font-bold">${escapeHtml(m.senderName || 'Oyuncu')}</span>
-                <span class="font-mono-code">${tStr}</span>
-              </div>
-              <p class="break-words leading-snug">${escapeHtml(m.text || '')}</p>
-            </div>
-          `;
-          box.appendChild(row);
-        });
-        box.scrollTop = box.scrollHeight;
-      });
-    }
-
-    function sendDmMessage(e) {
-      e.preventDefault();
-      if (!userProfile || !userProfile.registered || !firebaseUid) {
-        showToast("DM göndermek için önce Kayıt Olmalısın!", "warn", true);
-        return;
-      }
-      if (!activeDmFriendUid || !friendsMap[activeDmFriendUid]) {
-        showToast("Sadece arkadaşlarına DM atabilirsin! Önce arkadaş seç.", "warn");
-        return;
-      }
-      const input = document.getElementById('dmInput');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const roomId = getDmRoomId(firebaseUid, activeDmFriendUid);
-      const { db, ref, push } = window.FB;
-      const now = Date.now();
-
-      push(ref(db, `dms/${roomId}`), {
-        senderUid: firebaseUid,
-        senderName: userProfile.name,
-        text: text,
-        time: now
-      }).then(() => {
-        push(ref(db, `notifications/${activeDmFriendUid}`), {
-          type: "dm",
-          senderUid: firebaseUid,
-          title: `Yeni DM: ${userProfile.name}`,
-          text: text.slice(0, 80),
-          time: now
-        }).catch(() => {});
-      }).catch(() => {
-        showToast("DM gönderilemedi.", "error");
-      });
-
-      input.value = "";
-    }
-
-    // ==================== 600x600 KANVAS, KAR BİRİKİMİ & TİTREYEN KARDAN ADAM ====================
+    // ==================== 600x600 KANVAS & İNCELEME (INSPECT) ====================
     let selectedColor = PALETTE[0];
     let showGrid = true;
     let zoomLevel = 1.0;
@@ -1641,17 +785,13 @@
     boardCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
     const modifiedPixels = new Map();
-    const pixelMetaMap = new Map();
+    const pixelMetaMap = new Map(); // "x,y" -> { user, time, color }
 
     let hoverPixel = null;
     let pointerScreenPos = { x: -100, y: -100, inside: false };
     let hoverInspectTimer = null;
     let touchHoldTimer = null;
     let inspectedKey = null;
-
-    // Kardan Adam Tıklama & Titreme Durumu (Sadece tıklayan kullanıcının ekranında)
-    let snowmanShakeUntil = 0;
-    let snowmanHitbox = null; // { x, y, r }
 
     const SKY_STARS = Array.from({ length: 110 }, (_, i) => ({
       rx: ((i * 73 + 19) % 1000) / 1000,
@@ -1668,9 +808,11 @@
       const g = parseInt(clean.substring(2, 4), 16) || 255;
       const b = parseInt(clean.substring(4, 6), 16) || 255;
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      return lum > 0.52
-        ? { primary: "#000000", secondary: "#f59e0b" }
-        : { primary: "#ffffff", secondary: "#38bdf8" };
+      if (lum > 0.52) {
+        return { primary: "#000000", secondary: "#f59e0b" };
+      } else {
+        return { primary: "#ffffff", secondary: "#38bdf8" };
+      }
     }
 
     function formatInspectTime(ts) {
@@ -1732,6 +874,7 @@
       }, 5000);
     }
 
+    // ==================== BİLDİRİM (TOAST) ====================
     function showToast(msg, type = "info", offerRegister = false) {
       const container = document.getElementById('toastContainer');
       const el = document.createElement('div');
@@ -1997,7 +1140,6 @@
 
       recalculateRegen();
       if (userProfile.currentPixels <= 0) {
-        audio.playNoQuotaSound();
         showToast("Piksel hakkın kalmadı! Her 1 dakikada +1 hak yenilenir.", "warn");
         return;
       }
@@ -2034,7 +1176,7 @@
       }
     }
 
-    // ==================== GÖKYÜZÜ, KARLI ÇERÇEVE & KARDAN ADAM ÇİZİMİ ====================
+    // ==================== KANVAS ÇİZİMİ, GÖKYÜZÜ & OSMANLI NAKIŞ ÇERÇEVE ====================
     function setBoardPixel(x, y, hex, user = null, time = null) {
       if (x < 0 || x >= CANVAS_SIZE || y < 0 || y >= CANVAS_SIZE) return;
       const key = `${x},${y}`;
@@ -2119,9 +1261,7 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Arka plan grafikleri AÇIK ise yıldızlar, kayan yıldızlar ve bulutlar çizilir;
-      // KAPALI ise sadece gündüz/gece rengi, güneş ve ay çizilir.
-      if (appSettings.bgGraphics && starAlpha > 0.02) {
+      if (starAlpha > 0.02) {
         const tick = Date.now() * 0.0025;
         ctx.save();
         SKY_STARS.forEach(s => {
@@ -2188,19 +1328,17 @@
         ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
         ctx.fill();
 
-        if (appSettings.bgGraphics) {
-          const drift = (Date.now() * 0.008) % (w + 260);
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * sunAlpha})`;
-          [0, 1, 2].forEach(idx => {
-            const cx = ((drift + idx * (w * 0.38)) % (w + 220)) - 110;
-            const cy = h * (0.14 + idx * 0.11);
-            ctx.beginPath();
-            ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-            ctx.arc(cx + 20, cy - 6, 26, 0, Math.PI * 2);
-            ctx.arc(cx + 44, cy, 20, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
+        const drift = (Date.now() * 0.008) % (w + 260);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * sunAlpha})`;
+        [0, 1, 2].forEach(idx => {
+          const cx = ((drift + idx * (w * 0.38)) % (w + 220)) - 110;
+          const cy = h * (0.14 + idx * 0.11);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 20, cy - 6, 26, 0, Math.PI * 2);
+          ctx.arc(cx + 44, cy, 20, 0, Math.PI * 2);
+          ctx.fill();
+        });
         ctx.restore();
       }
 
@@ -2232,7 +1370,6 @@
       }
     }
 
-    // Çerçeve + Üstünde Birikmiş Kar + Ortada Orta Büyüklükte Titreyen Kardan Adam
     function drawOttomanEmbroideryFrame(rx, ry, rw, rh) {
       const frameThickness = Math.max(18, Math.min(34, Math.round(22 * Math.sqrt(zoomLevel))));
       const outerX = rx - frameThickness;
@@ -2355,139 +1492,7 @@
         ctx.fill();
       });
 
-      // ==================== ÇERÇEVENİN ÜSTÜNDE BİRİKEN KARLAR ====================
-      const snowGrad = ctx.createLinearGradient(0, outerY - 14, 0, outerY + 12);
-      snowGrad.addColorStop(0, "#ffffff");
-      snowGrad.addColorStop(0.7, "#f1f5f9");
-      snowGrad.addColorStop(1, "#bae6fd");
-      ctx.fillStyle = snowGrad;
-
-      ctx.beginPath();
-      ctx.moveTo(outerX - 2, outerY + 4);
-      const driftCount = Math.max(12, Math.floor(outerW / 28));
-      const segW = (outerW + 4) / driftCount;
-      for (let i = 0; i <= driftCount; i++) {
-        const sx = outerX - 2 + i * segW;
-        const bump = Math.sin(i * 1.45) * 4.5 + Math.cos(i * 0.8) * 3;
-        ctx.lineTo(sx, outerY - 7 - bump);
-      }
-      for (let i = driftCount; i >= 0; i--) {
-        const sx = outerX - 2 + i * segW;
-        const drip = (i % 3 === 0) ? 9 : (i % 2 === 0 ? 5 : 2);
-        ctx.lineTo(sx, outerY + drip);
-      }
-      ctx.closePath();
-      ctx.fill();
-
-      // ==================== ORTADA ORTA BÜYÜKLÜKTE KARDAN ADAM ====================
-      const baseSnowmanX = outerX + outerW / 2;
-      const baseSnowmanY = outerY - 4;
-      const scale = Math.max(0.85, Math.min(1.45, Math.sqrt(zoomLevel)));
-
-      let shakeX = 0;
-      let shakeAngle = 0;
-      const nowMs = Date.now();
-      if (nowMs < snowmanShakeUntil) {
-        const rem = (snowmanShakeUntil - nowMs) / 700;
-        shakeX = Math.sin(nowMs * 0.085) * 6 * rem;
-        shakeAngle = Math.sin(nowMs * 0.085) * 0.14 * rem;
-      }
-
-      // Hitbox kaydet (tıklama algılama için)
-      snowmanHitbox = {
-        x: baseSnowmanX,
-        y: baseSnowmanY - 26 * scale,
-        r: 34 * scale
-      };
-
-      ctx.save();
-      ctx.translate(baseSnowmanX + shakeX, baseSnowmanY);
-      ctx.rotate(shakeAngle);
-      ctx.scale(scale, scale);
-
-      // Alt gövde topu
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, -14, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Orta gövde topu
-      ctx.beginPath();
-      ctx.arc(0, -35, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Kafa topu
-      ctx.beginPath();
-      ctx.arc(0, -52, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Kırmızı Atkı
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(-9, -44, 18, 4.5);
-      ctx.fillRect(3, -41, 4.5, 11);
-
-      // Kömür Düğmeler
-      ctx.fillStyle = "#0f172a";
-      [-37, -32, -17, -11].forEach(by => {
-        ctx.beginPath();
-        ctx.arc(0, by, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Gözler
-      ctx.beginPath();
-      ctx.arc(-3.2, -54, 1.3, 0, Math.PI * 2);
-      ctx.arc(3.2, -54, 1.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Havuç Burun
-      ctx.fillStyle = "#f97316";
-      ctx.beginPath();
-      ctx.moveTo(0, -51.5);
-      ctx.lineTo(8.5, -50);
-      ctx.lineTo(0, -49);
-      ctx.closePath();
-      ctx.fill();
-
-      // Dal Kollar
-      ctx.strokeStyle = "#78350f";
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-11, -35);
-      ctx.lineTo(-22, -42);
-      ctx.moveTo(11, -35);
-      ctx.lineTo(22, -42);
-      ctx.stroke();
-
-      // Silindir Şapka
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(-11, -61, 22, 2.5);
-      ctx.fillRect(-7, -71, 14, 10);
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(-7, -63.5, 14, 2);
-
       ctx.restore();
-      ctx.restore();
-    }
-
-    function checkSnowmanClick(clientX, clientY) {
-      if (!snowmanHitbox) return false;
-      const rect = canvas.getBoundingClientRect();
-      const cx = clientX - rect.left;
-      const cy = clientY - rect.top;
-      const dist = Math.hypot(cx - snowmanHitbox.x, cy - snowmanHitbox.y);
-      if (dist <= snowmanHitbox.r) {
-        snowmanShakeUntil = Date.now() + 700;
-        audio.playSnowmanSound();
-        renderCanvas();
-        return true;
-      }
-      return false;
     }
 
     function drawSmartCursor() {
@@ -2649,15 +1654,13 @@
 
     function paintSinglePixel(px, py) {
       if (!userProfile || !userProfile.registered) {
-        audio.playNoQuotaSound();
         showToast("Piksel atmak için sol üstten Kayıt Olmalısın!", "warn", true);
         return;
       }
 
       recalculateRegen();
       if (userProfile.currentPixels <= 0) {
-        audio.playNoQuotaSound();
-        showToast("Piksel hakkın bitti! Her 1 dakikada +1 hak yenilenir.", "warn");
+        showToast("Piksel hakkın bitti! Her 1 dakikada +1 hak yenilenir.", "warn", true);
         return;
       }
 
@@ -2694,25 +1697,18 @@
     function zoomOutButton() { applyZoom(1 / 1.35); }
 
     function resetView() {
-      const fit = Math.min(viewport.clientWidth / CANVAS_SIZE, viewport.clientHeight / CANVAS_SIZE) * 0.82;
+      const fit = Math.min(viewport.clientWidth / CANVAS_SIZE, viewport.clientHeight / CANVAS_SIZE) * 0.85;
       zoomLevel = Math.max(0.45, Math.min(3, fit));
       viewX = (viewport.clientWidth - CANVAS_SIZE * zoomLevel) / 2;
-      viewY = (viewport.clientHeight - CANVAS_SIZE * zoomLevel) / 2 + 12;
+      viewY = (viewport.clientHeight - CANVAS_SIZE * zoomLevel) / 2;
       renderCanvas();
     }
 
     function setupInteractions() {
       viewport.addEventListener('mousedown', (e) => {
-        audio.init();
         hidePixelInspectTooltip();
         clearTimeout(hoverInspectTimer);
         if (e.target !== canvas) return;
-
-        // Kardan adama tıklandıysa sadece titreşim + ses çalıştır
-        if (e.button === 0 && checkSnowmanClick(e.clientX, e.clientY)) {
-          return;
-        }
-
         const coords = getPixelCoordsAt(e.clientX, e.clientY);
 
         if (isSelectingArea && e.button === 0) {
@@ -2832,14 +1828,11 @@
       }, { passive: false });
 
       viewport.addEventListener('touchstart', (e) => {
-        audio.init();
         hidePixelInspectTooltip();
         clearTimeout(touchHoldTimer);
         if (e.target !== canvas) return;
         if (e.touches.length === 1) {
           const touch = e.touches[0];
-          if (checkSnowmanClick(touch.clientX, touch.clientY)) return;
-
           const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
           hoverPixel = coords;
           if (isSelectingArea && coords) {
@@ -2948,7 +1941,7 @@
       window.addEventListener('resize', updateCanvasDimensions);
     }
 
-    // ==================== SENKRONİZASYON (FIREBASE + MQTT + INDEXEDDB) ====================
+    // ==================== CANLI SENKRONİZASYON (FIREBASE RTDB + MQTT + INDEXEDDB) ====================
     let mqttClient = null;
     let localChannel = null;
     let localDb = null;
@@ -3042,11 +2035,13 @@
         return;
       }
 
-      const { auth, db, signInAnonymously, onAuthStateChanged, ref, get, update, onValue, onChildAdded, onChildChanged, onDisconnect } = window.FB;
+      const { auth, db, signInAnonymously, onAuthStateChanged, ref, get, onChildAdded, onChildChanged } = window.FB;
 
       try {
         await signInAnonymously(auth);
-      } catch (e) {}
+      } catch (e) {
+        console.warn("Firebase Anonim giriş uyarısı:", e);
+      }
 
       onAuthStateChanged(auth, async (user) => {
         if (!user) return;
@@ -3054,66 +2049,8 @@
 
         if (userProfile && userProfile.registered) {
           saveUserProfile();
-          const userStatusRef = ref(db, `users/${firebaseUid}`);
-          onDisconnect(userStatusRef).update({ online: false, lastSeen: Date.now() }).catch(() => {});
-          setInterval(() => {
-            if (userProfile && userProfile.registered && firebaseUid) {
-              update(ref(db, `users/${firebaseUid}`), { online: true, lastSeen: Date.now() }).catch(() => {});
-            }
-          }, 45000);
         }
 
-        // Tüm kayıtlı kullanıcıları dinle
-        onValue(ref(db, 'users'), (snap) => {
-          allUsersMap = snap.exists() ? snap.val() : {};
-          if (!document.getElementById('communityModal').classList.contains('hidden')) {
-            renderCommunityTab();
-          }
-          refreshDmFriendsDropdown();
-        });
-
-        // Arkadaşlarımı dinle
-        onValue(ref(db, `friends/${firebaseUid}`), (snap) => {
-          friendsMap = snap.exists() ? snap.val() : {};
-          refreshDmFriendsDropdown();
-          if (!document.getElementById('communityModal').classList.contains('hidden')) {
-            renderCommunityTab();
-          }
-        });
-
-        // Gelen arkadaşlık isteklerini dinle (Çevrimdışı gelince de burada görünür)
-        onValue(ref(db, `friendRequests/${firebaseUid}`), (snap) => {
-          const prevCount = Object.keys(friendRequestsMap).length;
-          friendRequestsMap = snap.exists() ? snap.val() : {};
-          const nextCount = Object.keys(friendRequestsMap).length;
-          if (nextCount > prevCount) audio.playMessageSound();
-          updateNotificationBadge();
-          if (!document.getElementById('notificationsModal').classList.contains('hidden')) {
-            renderNotificationsList();
-          }
-        });
-
-        // Bildirimleri dinle (DM bildirimleri vb.)
-        onValue(ref(db, `notifications/${firebaseUid}`), (snap) => {
-          const prevCount = Object.keys(notificationsMap).length;
-          notificationsMap = snap.exists() ? snap.val() : {};
-          const nextCount = Object.keys(notificationsMap).length;
-          if (nextCount > prevCount) audio.playMessageSound();
-          updateNotificationBadge();
-          if (!document.getElementById('notificationsModal').classList.contains('hidden')) {
-            renderNotificationsList();
-          }
-        });
-
-        // İttifakları dinle
-        onValue(ref(db, 'alliances'), (snap) => {
-          alliancesMap = snap.exists() ? snap.val() : {};
-          if (!document.getElementById('communityModal').classList.contains('hidden') && activeCommunityTab === 'alliances') {
-            renderCommunityTab();
-          }
-        });
-
-        // Pikselleri çek & dinle
         const pixelsRef = ref(db, 'pixels');
         try {
           const snap = await get(pixelsRef);
@@ -3129,7 +2066,9 @@
             updateActiveProjectUI();
             renderCanvas();
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn("Firebase piksel okuma hatası:", e);
+        }
 
         const handlePixelSnap = (snap) => {
           const p = snap.val();
@@ -3139,6 +2078,18 @@
         };
         onChildAdded(pixelsRef, handlePixelSnap);
         onChildChanged(pixelsRef, handlePixelSnap);
+
+        const chatRef = ref(db, 'chat');
+        const seenChatIds = new Set();
+        onChildAdded(chatRef, (snap) => {
+          if (seenChatIds.has(snap.key)) return;
+          seenChatIds.add(snap.key);
+          const msg = snap.val();
+          if (msg && msg.user && msg.text) {
+            if (msg.uid === firebaseUid) return;
+            appendChatMessage(msg.user, msg.text, msg.color || "#38bdf8", msg.avatar, false);
+          }
+        });
       });
     }
 
@@ -3161,9 +2112,8 @@
           localChannel = new BroadcastChannel('pixel_art_600_channel');
           localChannel.onmessage = (e) => {
             if (e.data.type === 'pixels') applyRemotePixels(e.data.items);
-            if (e.data.type === 'chat' && (!firebaseUid || e.data.uid !== firebaseUid)) {
+            if (e.data.type === 'chat' && (!userProfile || e.data.uid !== firebaseUid)) {
               appendChatMessage(e.data.user, e.data.text, e.data.color, e.data.avatar, false);
-              audio.playMessageSound();
             }
           };
         } catch (e) {}
@@ -3196,7 +2146,6 @@
             } else if (m.destinationName === MQTT_TOPIC_CHAT) {
               if (!firebaseUid || data.uid !== firebaseUid) {
                 appendChatMessage(data.user, data.text, data.color, data.avatar, false);
-                audio.playMessageSound();
               }
             }
           } catch (e) {}
@@ -3249,16 +2198,22 @@
       showGrid = !showGrid;
       const btn = document.getElementById('gridBtn');
       btn.className = showGrid
-        ? "hidden sm:flex p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors"
-        : "hidden sm:flex p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs transition-colors";
+        ? "p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors"
+        : "p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs transition-colors";
       renderCanvas();
+    }
+
+    function toggleAudio() {
+      audio.enabled = !audio.enabled;
+      document.getElementById('audioBtn').innerHTML = audio.enabled
+        ? `<i class="fa-solid fa-volume-high"></i>`
+        : `<i class="fa-solid fa-volume-xmark text-slate-500"></i>`;
     }
 
     function toggleChat() {
       document.getElementById('chatSidebar').classList.toggle('translate-x-full');
     }
 
-    // Canlı Sohbet: Firebase'e KAYDEDİLMEZ, sadece MQTT ve yerel kanal üzerinden anlık gönderilir
     function sendChatMessage(e) {
       e.preventDefault();
       if (!userProfile || !userProfile.registered) {
@@ -3279,7 +2234,17 @@
       };
 
       appendChatMessage(msgPayload.user, text, userProfile.nameColor, userProfile.avatar, true);
-      audio.playMessageSound();
+
+      if (typeof window.FB !== 'undefined' && firebaseUid) {
+        const { db, ref, push } = window.FB;
+        push(ref(db, 'chat'), {
+          uid: firebaseUid,
+          user: msgPayload.user,
+          text: text,
+          color: userProfile.nameColor,
+          createdAt: Date.now()
+        }).catch(() => {});
+      }
 
       if (mqttClient && mqttClient.isConnected()) {
         try {
@@ -3320,10 +2285,10 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     // ==================== CANLI SAAT & GÖKYÜZÜ ANİMASYON DÖNGÜSÜ ====================
@@ -3357,7 +2322,6 @@
 
     // ==================== BAŞLATMA ====================
     window.onload = function () {
-      loadSettings();
       loadUserProfile();
       loadProjects();
       buildPaletteGUI();
