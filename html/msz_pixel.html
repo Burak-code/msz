@@ -603,6 +603,7 @@
     const MQTT_TOPIC_PIXEL = "pixel_art_600/pixels/v3";
     const MQTT_TOPIC_CHAT = "pixel_art_600/chat/v3";
     const MQTT_TOPIC_CHAT_DEL = "pixel_art_600/chat_del/v3";
+    const MQTT_TOPIC_PRESENCE = "pixel_art_600/presence/v1";
 
     const PALETTE = [
       "#ef4444", "#f97316", "#eab308", "#22c55e", "#10b981", "#06b6d4",
@@ -860,7 +861,8 @@
     let tempUploadedAvatar = "";
 
     const allUsersMap = new Map(); // uid -> userObj
-    let presenceMap = {}; // uid -> { online, lastChanged }
+    let presenceMap = {}; // Firebase uid -> { online, lastChanged }
+    let mqttPresenceMap = {}; // MQTT heartbeat fallback: uid -> { online, lastChanged }
     let myFriendsMap = {}; // friendUid -> true
     let incomingRequestsMap = {}; // senderUid -> reqObj
     let outgoingRequestsMap = {}; // targetUid -> true
@@ -943,6 +945,16 @@
       });
     }
 
+    function publishMqttPresence(online = true) {
+      if (!firebaseUid || !mqttClient || !mqttClient.isConnected()) return;
+      try {
+        const message = new Paho.MQTT.Message(JSON.stringify({ uid: firebaseUid, online, ts: Date.now() }));
+        message.destinationName = MQTT_TOPIC_PRESENCE;
+        message.retained = true;
+        mqttClient.send(message);
+      } catch (e) { console.warn("MQTT presence gönderilemedi:", e); }
+    }
+
     function sendHeartbeat() {
       if (!firebaseUid || !window.FB) return;
       const { db, ref, update } = window.FB;
@@ -951,16 +963,23 @@
       if (userProfile && userProfile.registered) {
         writes.push(update(ref(db, `users/${firebaseUid}`), { lastSeen: now }));
       }
+      publishMqttPresence(true);
       Promise.all(writes).catch((e) => console.warn("Çevrimiçi sinyali gönderilemedi:", e));
+      updateCommunityPresenceUI();
     }
-    setInterval(sendHeartbeat, 25000);
+    setInterval(sendHeartbeat, 20000);
 
     function isUserOnline(u) {
       if (!u || !u.uid) return false;
-      const presence = presenceMap[u.uid];
-      if (presence && presence.online === true) return true;
-      if (presence && presence.online === false) return false;
-      return !!u.lastSeen && (Date.now() - Number(u.lastSeen)) < 65000;
+      const now = Date.now();
+      const firebasePresence = presenceMap[u.uid];
+      const mqttPresence = mqttPresenceMap[u.uid];
+      const firebaseFresh = firebasePresence && Number(firebasePresence.lastChanged) > 0 && (now - Number(firebasePresence.lastChanged)) < 65000;
+      const mqttFresh = mqttPresence && Number(mqttPresence.lastChanged) > 0 && (now - Number(mqttPresence.lastChanged)) < 65000;
+      if (firebaseFresh && firebasePresence.online === true) return true;
+      if (mqttFresh && mqttPresence.online === true) return true;
+      if (firebaseFresh || mqttFresh) return false;
+      return !!u.lastSeen && (now - Number(u.lastSeen)) < 65000;
     }
 
     function recalculateRegen() {
@@ -2987,30 +3006,47 @@
     }
 
     function setupInteractions() {
-      // Kullanıcı herhangi bir yere ilk kez tıkladığında müziği başlat
-      window.addEventListener('pointerdown', () => {
-        audio.init();
-      }, { once: true });
+      // Tek Pointer Events katmanı: mouse, kalem ve dokunmatik aynı seçim mantığını kullanır.
+      const activePointers = new Map();
+      let areaPointerId = null;
+      let pinchStartDistance = 0;
+      let pinchLastMid = null;
 
-      viewport.addEventListener('mousedown', (e) => {
+      window.addEventListener('pointerdown', () => audio.init(), { once: true });
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target !== canvas || e.button !== 0) return;
         hidePixelInspectTooltip();
         clearTimeout(hoverInspectTimer);
-        if (e.target !== canvas) return;
+        if (checkSnowmanClick(e.clientX, e.clientY)) return;
 
-        if (e.button === 0 && checkSnowmanClick(e.clientX, e.clientY)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+        if (activePointers.size >= 2) {
+          isMouseDown = false;
+          isDragging = false;
+          areaPointerId = null;
+          const pts = [...activePointers.values()];
+          pinchStartDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchLastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
           return;
         }
 
         const coords = getPixelCoordsAt(e.clientX, e.clientY);
-
-        if (isSelectingArea && e.button === 0) {
+        hoverPixel = coords;
+        if (isSelectingArea) {
           if (!coords) return;
-          const proj = getActiveProject();
+          areaPointerId = e.pointerId;
           areaDragStart = coords;
+          const proj = getActiveProject();
+          if (!proj) return;
           proj.selection = { x: coords.x, y: coords.y, w: 1, h: 1 };
           proj.pixels = [];
           projectPreviewCache.delete(proj.id);
+          document.getElementById('projectAreaBadge').innerText = '1×1 (1 px)';
           renderCanvas();
+          e.preventDefault();
           return;
         }
 
@@ -3022,58 +3058,49 @@
         dragStartViewY = viewY;
       });
 
-      viewport.addEventListener('mouseleave', () => {
-        pointerScreenPos.inside = false;
-        hoverPixel = null;
-        clearTimeout(hoverInspectTimer);
-        hidePixelInspectTooltip();
-        renderCanvas();
-      });
+      window.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      window.addEventListener('mousemove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const insideCanvas = (
-          e.clientX >= rect.left && e.clientX <= rect.right &&
-          e.clientY >= rect.top && e.clientY <= rect.bottom
-        );
-        pointerScreenPos = {
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-          inside: insideCanvas
-        };
-
-        const coords = getPixelCoordsAt(e.clientX, e.clientY);
-        const prevKey = hoverPixel ? `${hoverPixel.x},${hoverPixel.y}` : "";
-        const nextKey = coords ? `${coords.x},${coords.y}` : "";
-        hoverPixel = coords;
-
-        if (coords) {
-          document.getElementById('coordDisplay').innerText = `X: ${coords.x}, Y: ${coords.y}`;
-        }
-
-        if (!isMouseDown && !isSelectingArea && insideCanvas) {
-          if (prevKey !== nextKey) {
-            scheduleHoverInspect(coords, e.clientX, e.clientY);
+        if (activePointers.size >= 2) {
+          const pts = [...activePointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+          if (pinchStartDistance > 0 && dist > 0) {
+            const rect = canvas.getBoundingClientRect();
+            applyZoom(dist / pinchStartDistance, mid.x - rect.left, mid.y - rect.top);
           }
-        } else {
-          clearTimeout(hoverInspectTimer);
+          pinchStartDistance = dist;
+          pinchLastMid = mid;
+          return;
         }
 
-        if (isSelectingArea && areaDragStart && coords) {
+        const rect = canvas.getBoundingClientRect();
+        const insideCanvas = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        pointerScreenPos = { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: insideCanvas };
+        const coords = getPixelCoordsAt(e.clientX, e.clientY);
+        const prevKey = hoverPixel ? `${hoverPixel.x},${hoverPixel.y}` : '';
+        const nextKey = coords ? `${coords.x},${coords.y}` : '';
+        hoverPixel = coords;
+        if (coords) document.getElementById('coordDisplay').innerText = `X: ${coords.x}, Y: ${coords.y}`;
+
+        if (isSelectingArea && areaDragStart && e.pointerId === areaPointerId && coords) {
           const proj = getActiveProject();
+          if (!proj) return;
           const minX = Math.min(areaDragStart.x, coords.x);
           const minY = Math.min(areaDragStart.y, coords.y);
           const maxX = Math.max(areaDragStart.x, coords.x);
           const maxY = Math.max(areaDragStart.y, coords.y);
-          proj.selection = {
-            x: minX,
-            y: minY,
-            w: maxX - minX + 1,
-            h: maxY - minY + 1
-          };
+          proj.selection = { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
           document.getElementById('projectAreaBadge').innerText = `${proj.selection.w}×${proj.selection.h} (${proj.selection.w * proj.selection.h} px)`;
           renderCanvas();
+          e.preventDefault();
           return;
+        }
+
+        if (e.pointerType === 'mouse' && !isMouseDown && !isSelectingArea && insideCanvas && prevKey !== nextKey) {
+          scheduleHoverInspect(coords, e.clientX, e.clientY);
+        } else if (isMouseDown || isSelectingArea) {
+          clearTimeout(hoverInspectTimer);
         }
 
         if (!isMouseDown) {
@@ -3090,147 +3117,50 @@
         }
       });
 
-      window.addEventListener('mouseup', (e) => {
-        if (isSelectingArea && areaDragStart) {
+      function finishPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (isSelectingArea && areaDragStart && e.pointerId === areaPointerId) {
           const proj = getActiveProject();
           isSelectingArea = false;
           areaDragStart = null;
+          areaPointerId = null;
           document.getElementById('selectionModeBanner').classList.add('hidden');
-          saveProjects();
-          renderProjectTabs();
-          updateActiveProjectUI();
-          showToast(`Alan seçildi (${proj.selection.w}×${proj.selection.h}). Şimdi fotoğraf yükleyebilirsin!`, "success");
+          document.getElementById('projectPanel').classList.remove('hidden');
+          if (proj && proj.selection) {
+            saveProjects();
+            renderProjectTabs();
+            updateActiveProjectUI();
+            showToast(`Alan seçildi (${proj.selection.w}×${proj.selection.h}). Şimdi fotoğraf yükleyebilirsin!`, 'success');
+          }
+          renderCanvas();
           return;
         }
-
-        if (isMouseDown && !isDragging && e.button === 0 && e.target === canvas) {
+        if (isMouseDown && !isDragging && e.button === 0) {
           const coords = getPixelCoordsAt(e.clientX, e.clientY);
           if (coords) paintSinglePixel(coords.x, coords.y);
         }
         isMouseDown = false;
         isDragging = false;
+        if (activePointers.size < 2) { pinchStartDistance = 0; pinchLastMid = null; }
+      }
+      window.addEventListener('pointerup', finishPointer);
+      window.addEventListener('pointercancel', finishPointer);
+
+      viewport.addEventListener('pointerleave', () => {
+        if (isMouseDown || isSelectingArea) return;
+        pointerScreenPos.inside = false;
+        hoverPixel = null;
+        clearTimeout(hoverInspectTimer);
+        hidePixelInspectTooltip();
+        renderCanvas();
       });
 
       viewport.addEventListener('wheel', (e) => {
         e.preventDefault();
         hidePixelInspectTooltip();
         const rect = canvas.getBoundingClientRect();
-        const factor = e.deltaY < 0 ? 1.22 : 0.82;
-        applyZoom(factor, e.clientX - rect.left, e.clientY - rect.top);
+        applyZoom(e.deltaY < 0 ? 1.22 : 0.82, e.clientX - rect.left, e.clientY - rect.top);
       }, { passive: false });
-
-      viewport.addEventListener('touchstart', (e) => {
-        hidePixelInspectTooltip();
-        clearTimeout(touchHoldTimer);
-        if (e.target !== canvas) return;
-        if (e.touches.length === 1) {
-          const touch = e.touches[0];
-          if (checkSnowmanClick(touch.clientX, touch.clientY)) return;
-
-          const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-          hoverPixel = coords;
-          if (isSelectingArea && coords) {
-            const proj = getActiveProject();
-            areaDragStart = coords;
-            proj.selection = { x: coords.x, y: coords.y, w: 1, h: 1 };
-            proj.pixels = [];
-            projectPreviewCache.delete(proj.id);
-            renderCanvas();
-            return;
-          }
-          isMouseDown = true;
-          isDragging = false;
-          dragStartX = touch.clientX;
-          dragStartY = touch.clientY;
-          dragStartViewX = viewX;
-          dragStartViewY = viewY;
-
-          if (coords) {
-            touchHoldTimer = setTimeout(() => {
-              if (!isDragging && isMouseDown) {
-                isDragging = true;
-                showPixelInspectTooltip(coords.x, coords.y, touch.clientX, touch.clientY);
-              }
-            }, 3000);
-          }
-        } else if (e.touches.length === 2) {
-          isMouseDown = false;
-          clearTimeout(touchHoldTimer);
-          touchStartDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-        }
-      }, { passive: false });
-
-      viewport.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        if (e.touches.length === 1) {
-          const touch = e.touches[0];
-          if (isSelectingArea && areaDragStart) {
-            const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-            if (coords) {
-              const proj = getActiveProject();
-              const minX = Math.min(areaDragStart.x, coords.x);
-              const minY = Math.min(areaDragStart.y, coords.y);
-              const maxX = Math.max(areaDragStart.x, coords.x);
-              const maxY = Math.max(areaDragStart.y, coords.y);
-              proj.selection = { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
-              document.getElementById('projectAreaBadge').innerText = `${proj.selection.w}×${proj.selection.h}`;
-              renderCanvas();
-            }
-            return;
-          }
-          if (isMouseDown) {
-            const dx = touch.clientX - dragStartX;
-            const dy = touch.clientY - dragStartY;
-            if (Math.hypot(dx, dy) > 6) {
-              isDragging = true;
-              clearTimeout(touchHoldTimer);
-              viewX = dragStartViewX + dx;
-              viewY = dragStartViewY + dy;
-              renderCanvas();
-            }
-          }
-        } else if (e.touches.length === 2) {
-          clearTimeout(touchHoldTimer);
-          const dist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          if (touchStartDist > 0) {
-            const factor = dist / touchStartDist;
-            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-            const rect = canvas.getBoundingClientRect();
-            applyZoom(factor, midX - rect.left, midY - rect.top);
-            touchStartDist = dist;
-          }
-        }
-      }, { passive: false });
-
-      viewport.addEventListener('touchend', (e) => {
-        clearTimeout(touchHoldTimer);
-        if (isSelectingArea && areaDragStart) {
-          isSelectingArea = false;
-          areaDragStart = null;
-          document.getElementById('selectionModeBanner').classList.add('hidden');
-          document.getElementById('projectPanel').classList.remove('hidden');
-          saveProjects();
-          renderProjectTabs();
-          updateActiveProjectUI();
-          return;
-        }
-        if (isMouseDown && !isDragging) {
-          const touch = e.changedTouches[0];
-          if (touch) {
-            const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-            if (coords) paintSinglePixel(coords.x, coords.y);
-          }
-        }
-        isMouseDown = false;
-        isDragging = false;
-      });
 
       window.addEventListener('resize', updateCanvasDimensions);
     }
@@ -3465,6 +3395,11 @@
                 const el = document.getElementById(`pubmsg_${data.msgId}`);
                 if (el) el.remove();
               }
+            } else if (m.destinationName === MQTT_TOPIC_PRESENCE) {
+              if (data.uid && data.uid !== firebaseUid && Number(data.ts) > 0) {
+                mqttPresenceMap[data.uid] = { online: data.online === true, lastChanged: Number(data.ts) };
+                updateCommunityPresenceUI();
+              }
             }
           } catch (e) {}
         };
@@ -3477,6 +3412,8 @@
             mqttClient.subscribe(MQTT_TOPIC_PIXEL);
             mqttClient.subscribe(MQTT_TOPIC_CHAT);
             mqttClient.subscribe(MQTT_TOPIC_CHAT_DEL);
+            mqttClient.subscribe(MQTT_TOPIC_PRESENCE);
+            publishMqttPresence(true);
           },
           onFailure: () => connectBroker(idx + 1)
         });
@@ -3484,6 +3421,10 @@
         connectBroker(idx + 1);
       }
     }
+
+    window.addEventListener('pagehide', () => {
+      publishMqttPresence(false);
+    });
 
     // ==================== PALET & PANEL ARAYÜZÜ ====================
     function buildPaletteGUI() {
