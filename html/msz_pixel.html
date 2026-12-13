@@ -1756,35 +1756,14 @@
       ctx.restore();
     }
 
-    // ==================== v1.3: ÇERÇEVE ÜSTÜ KAR & KARDAN ADAM ====================
-    let snowmanHit = null;          // ekran koordinatında tıklama alanı
-    let snowmanWobbleStart = 0;     // titreme başlangıcı (sadece bu kullanıcının ekranında)
-    const SNOWMAN_WOBBLE_MS = 950;
+    // ==================== v1.3: ÇERÇEVE ÜSTÜ KAR ====================
 
     function getFrameThickness() {
       return Math.max(18, Math.min(34, Math.round(22 * Math.sqrt(zoomLevel))));
     }
 
-    function snowmanWobbleActive() {
-      return snowmanWobbleStart > 0 && (performance.now() - snowmanWobbleStart) < SNOWMAN_WOBBLE_MS;
-    }
-
     function snowBump(i) {
       return 0.5 + 0.26 * Math.sin(i * 0.37) + 0.16 * Math.sin(i * 1.13 + 1.3) + 0.08 * Math.sin(i * 2.71 + 0.4);
-    }
-
-    // Tıklama kardan adama denk geldiyse titret ve true döndür (piksel boyanmaz)
-    function snowmanTapped(clientX, clientY) {
-      if (!snowmanHit) return false;
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-      if (x >= snowmanHit.x && x <= snowmanHit.x + snowmanHit.w && y >= snowmanHit.y && y <= snowmanHit.y + snowmanHit.h) {
-        snowmanWobbleStart = performance.now();
-        renderCanvas();
-        return true;
-      }
-      return false;
     }
 
     function drawFrameSnow(rx, ry, rw, rh) {
@@ -1795,7 +1774,6 @@
       const maxH = ft * 0.55;
       const base = outerY + ft * 0.28;
 
-      snowmanHit = null;
       if (base + ft * 0.2 < 0 || base - maxH > canvas.height) return;
 
       const step = 3;
@@ -1833,124 +1811,8 @@
       ctx.stroke(p);
       ctx.restore();
 
-      // Ortada orta boy kardan adam
-      const cx = outerX + outerW / 2;
-      const H = Math.max(62, Math.min(130, ft * 3.8));
-      if (cx < -H || cx > canvas.width + H) return;
-      drawSnowman(cx, base - maxH * 0.62 + 2, H);
     }
 
-    function drawSnowman(cx, groundY, H) {
-      const R1 = H / 4.5;
-      const R2 = R1 * 0.74;
-      const R3 = R1 * 0.55;
-      const c1 = -R1 * 0.85;
-      const c2 = c1 - (R1 + R2) * 0.82;
-      const c3 = c2 - (R2 + R3) * 0.82;
-
-      let ang = 0, jx = 0;
-      if (snowmanWobbleActive()) {
-        const t = (performance.now() - snowmanWobbleStart) / 1000;
-        const decay = Math.exp(-t * 3.6);
-        ang = 0.2 * decay * Math.sin(t * 36);
-        jx = H * 0.015 * decay * Math.sin(t * 80);
-      }
-
-      snowmanHit = { x: cx - R1 * 1.5, y: groundY - H * 1.04, w: R1 * 3, h: H * 1.04 + R1 * 0.2 };
-
-      ctx.save();
-      ctx.translate(cx + jx, groundY);
-      ctx.rotate(ang);
-      ctx.lineCap = "round";
-
-      // Kollar (gövdenin arkasında)
-      ctx.strokeStyle = "#78350f";
-      ctx.lineWidth = Math.max(1.6, R1 * 0.09);
-      [-1, 1].forEach(sd => {
-        const sx = sd * R2 * 0.78, sy = c2 - R2 * 0.1;
-        const ex = sd * R2 * 1.95, ey = c2 - R2 * 0.85;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(ex, ey);
-        ctx.moveTo(sx + (ex - sx) * 0.7, sy + (ey - sy) * 0.7);
-        ctx.lineTo(ex - sd * R2 * 0.05, ey - R2 * 0.35);
-        ctx.moveTo(sx + (ex - sx) * 0.82, sy + (ey - sy) * 0.82);
-        ctx.lineTo(ex + sd * R2 * 0.3, ey + R2 * 0.02);
-        ctx.stroke();
-      });
-
-      // Üç kar topu
-      const ball = (cy, r) => {
-        const g = ctx.createRadialGradient(-r * 0.35, cy - r * 0.35, r * 0.1, 0, cy, r);
-        g.addColorStop(0, "#ffffff");
-        g.addColorStop(1, "#c9d6e6");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, cy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.75)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      };
-      ball(c1, R1);
-      ball(c2, R2);
-      ball(c3, R3);
-
-      // Düğmeler
-      ctx.fillStyle = "#1e293b";
-      [-0.45, 0, 0.45].forEach(k => {
-        ctx.beginPath();
-        ctx.arc(0, c2 + R2 * k, Math.max(1.2, R2 * 0.09), 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Atkı
-      const sy = c3 + R3 * 0.82;
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath();
-      ctx.rect(-R3 * 1.0, sy - R3 * 0.17, R3 * 2.0, R3 * 0.38);
-      ctx.fill();
-      ctx.fillStyle = "#b91c1c";
-      ctx.beginPath();
-      ctx.rect(R3 * 0.35, sy + R3 * 0.15, R3 * 0.42, R3 * 0.95);
-      ctx.fill();
-
-      // Gözler
-      ctx.fillStyle = "#0f172a";
-      [-1, 1].forEach(sd => {
-        ctx.beginPath();
-        ctx.arc(sd * R3 * 0.36, c3 - R3 * 0.18, Math.max(1.2, R3 * 0.1), 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Havuç burun
-      ctx.fillStyle = "#f97316";
-      ctx.beginPath();
-      ctx.moveTo(0, c3 + R3 * 0.02);
-      ctx.lineTo(R3 * 0.85, c3 + R3 * 0.2);
-      ctx.lineTo(0, c3 + R3 * 0.3);
-      ctx.closePath();
-      ctx.fill();
-
-      // Ağız (kömür)
-      ctx.fillStyle = "#0f172a";
-      for (let k = -2; k <= 2; k++) {
-        ctx.beginPath();
-        ctx.arc(k * R3 * 0.17, c3 + R3 * (0.5 + 0.05 * (2 - Math.abs(k))), Math.max(0.9, R3 * 0.055), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Silindir şapka
-      const hy = c3 - R3 * 0.88;
-      ctx.fillStyle = "#111827";
-      ctx.fillRect(-R3 * 0.88, hy - R3 * 0.1, R3 * 1.76, R3 * 0.2);
-      ctx.fillStyle = "#1f2937";
-      ctx.fillRect(-R3 * 0.52, hy - R3 * 0.98, R3 * 1.04, R3 * 0.9);
-      ctx.fillStyle = "#dc2626";
-      ctx.fillRect(-R3 * 0.52, hy - R3 * 0.3, R3 * 1.04, R3 * 0.16);
-
-      ctx.restore();
-    }
 
     function drawSmartCursor() {
       if (hoverPixel && hoverPixel.x >= 0 && hoverPixel.x < CANVAS_SIZE && hoverPixel.y >= 0 && hoverPixel.y < CANVAS_SIZE) {
@@ -2272,8 +2134,7 @@
 
         if (isMouseDown && !isDragging && e.button === 0 && e.target === canvas) {
           const coords = getPixelCoordsAt(e.clientX, e.clientY);
-          if (snowmanTapped(e.clientX, e.clientY)) { /* kardan adam titredi, piksel boyanmaz */ }
-          else if (coords) paintSinglePixel(coords.x, coords.y);
+          if (coords) paintSinglePixel(coords.x, coords.y);
         }
         isMouseDown = false;
         isDragging = false;
@@ -2393,8 +2254,7 @@
           const touch = e.changedTouches[0];
           if (touch) {
             const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-            if (snowmanTapped(touch.clientX, touch.clientY)) { /* kardan adam titredi */ }
-            else if (coords) paintSinglePixel(coords.x, coords.y);
+            if (coords) paintSinglePixel(coords.x, coords.y);
           }
         }
         isMouseDown = false;
@@ -2694,8 +2554,8 @@
     function startSkyAnimationLoop() {
       let last = 0;
       function tick(ts) {
-        // Grafik kapalıyken saniyede 1 kez (güneş/ay yavaş hareket eder), kardan adam titrerken tam hız
-        if (settings.gfx || snowmanWobbleActive() || ts - last >= 1000) {
+        // Grafik kapalıyken güneş/ay animasyonunu saniyede 1 kez güncelle
+        if (settings.gfx || ts - last >= 1000) {
           last = ts;
           renderCanvas();
         }
