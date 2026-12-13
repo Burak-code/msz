@@ -1,534 +1,1909 @@
 <!DOCTYPE html>
-<html lang="tr" class="h-full bg-slate-950 text-slate-100 select-none">
+<html lang="tr" class="h-full bg-[#060911] text-slate-100 select-none">
 <head>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MSZ Pixel </title>
+  <title>PİXEL-ART v1.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-  import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-  import { getFirestore, doc, setDoc, collection, onSnapshot, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- Firebase v13.5.0 SDK (Realtime Database + Anonymous Auth + Analytics) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import { getDatabase, ref, set, get, push, update, onChildAdded, onChildChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
-  // Firebase Konfigürasyonu
-  window.__firebase_config = {
-    apiKey: "AIzaSyCQqQqE9k6lVFa6E7SyO7DRhqTjVjEubfU",
-    authDomain: "msz-pixel.firebaseapp.com",
-    databaseURL: "https://msz-pixel-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "msz-pixel",
-    storageBucket: "msz-pixel.firebasestorage.app",
-    messagingSenderId: "1002783331591",
-    appId: "1:1002783331591:web:3a4ea203a5d7a239d0e1a2"
-  };
-  
-  window.__app_id = "msz-pixel";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDwzTlkYksmda4vdhJCpjuiIxHw8qHB_bM",
+      authDomain: "pixel-art-12f61.firebaseapp.com",
+      databaseURL: "https://pixel-art-12f61-default-rtdb.firebaseio.com",
+      projectId: "pixel-art-12f61",
+      storageBucket: "pixel-art-12f61.firebasestorage.app",
+      messagingSenderId: "239731597578",
+      appId: "1:239731597578:web:c3167e7850703c742f9af3",
+      measurementId: "G-JZEHLDMFJV"
+    };
 
-  window.FirebaseModules = {
-    initializeApp, getAuth, signInAnonymously, signInWithCustomToken,
-    getFirestore, doc, setDoc, collection, onSnapshot, addDoc, getDocs
-  };
-</script>
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (e) {}
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    window.FB = {
+      auth, db,
+      signInAnonymously, onAuthStateChanged,
+      ref, set, get, push, update, onChildAdded, onChildChanged
+    };
+  </script>
+
   <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
-    .scrollbar-thin::-webkit-scrollbar { width: 5px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+    .glass-panel {
+      background: rgba(13, 19, 34, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-950 text-slate-100">
+<body class="h-full flex flex-col overflow-hidden bg-[#060911] text-slate-100">
 
-  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
-    <div class="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-2xl shadow-2xl max-w-sm w-full text-center">
-      <div class="w-16 h-16 bg-blue-600/20 text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-blue-500/30 text-3xl">
-        <i class="fa-solid fa-paintbrush"></i>
+  <!-- TOAST BİLDİRİM KUTUSU -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md items-center"></div>
+
+  <!-- ERİŞİM KODU YÖNLENDİRME ONAY PENCERESİ ("Kod ne?") -->
+  <div id="codeHelpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="glass-panel rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-amber-500/30 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+        <i class="fa-solid fa-up-right-from-square"></i>
       </div>
-      <h1 class="text-2xl font-black text-white mb-2 tracking-wide">MSZ Pixel</h1>
-      <p class="text-slate-400 text-xs sm:text-sm mb-6">Dünya haritası üzerinde istediğin pikselleri tek tek boya ve canlı sohbete katıl!</p>
-      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
-        <div class="text-left">
-          <label class="block text-xs font-semibold text-slate-300 uppercase mb-2">Kullanıcı Adı</label>
-          <input type="text" id="usernameInput" required maxlength="16" placeholder="PikselRessami"
-                 class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+      <h3 class="text-lg font-extrabold text-white mb-1.5">TarhanaChat'e yönlendiriliyorsunuz!</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-5">
+        Erişim kodunu öğrenmek için TarhanaChat topluluk kanalına geçiş yapılacak. Devam etmek istiyor musun?
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeCodeHelpModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition-colors">
+          İptal
+        </button>
+        <button type="button" onclick="confirmRedirectTarhana()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black shadow-lg transition-all">
+          Tamam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KAYIT OL MODALI -->
+  <div id="registerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-indigo-500/30 relative my-auto">
+      <button onclick="closeRegisterModal()" class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white text-lg shadow-lg">
+          <i class="fa-solid fa-user-astronaut"></i>
         </div>
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
-          <span>Haritaya Katıl</span>
-          <i class="fa-solid fa-arrow-right text-xs"></i>
+        <div>
+          <h2 class="text-lg font-black tracking-tight text-white">PİXEL-ART Kayıt</h2>
+          <p class="text-xs text-slate-400">Piksel atmak ve sohbete yazmak için profilini oluştur</p>
+        </div>
+      </div>
+
+      <form id="registerForm" onsubmit="submitRegistration(event)" class="space-y-4">
+        <!-- Erişim Kodu -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-indigo-300">Erişim Kodu</label>
+            <button type="button" onclick="openCodeHelpModal()" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 underline underline-offset-2 flex items-center gap-1">
+              <i class="fa-solid fa-circle-question"></i> Kod ne?
+            </button>
+          </div>
+          <input type="password" id="regCodeInput" required autocomplete="off" placeholder="Gizli erişim kodunu gir..."
+                 class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono-code focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <!-- Oyuncu Adı -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Oyuncu Adı</label>
+          <input type="text" id="regNameInput" required maxlength="18" placeholder="Örn: PikselUstası"
+                 class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <!-- Profil Fotoğrafı (Cihazdan) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Profil Fotoğrafı (Cihazdan)</label>
+          <div class="flex items-center gap-3.5 bg-slate-900/70 border border-slate-800 rounded-2xl p-3">
+            <img id="regAvatarPreview" src="" alt="PP" class="w-12 h-12 rounded-xl object-cover border-2 border-indigo-500/60 bg-slate-800 shrink-0">
+            <div class="flex-1 min-w-0">
+              <label for="regAvatarFile" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors">
+                <i class="fa-solid fa-image"></i> Fotoğraf Seç
+              </label>
+              <input type="file" id="regAvatarFile" accept="image/*" onchange="handleAvatarUpload(event)" class="hidden">
+              <p class="text-[11px] text-slate-400 mt-1 truncate" id="regAvatarFileName">Varsayılan avatar hazır</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- İsim Rengi -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Sohbet İsim Rengi</label>
+          <div id="nameColorPicker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <i class="fa-solid fa-check-circle"></i>
+          <span>Kaydı Tamamla ve Başla</span>
         </button>
       </form>
     </div>
   </div>
 
-  <header class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between z-20 shrink-0">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 bg-blue-600/20 border border-blue-500/40 rounded-xl flex items-center justify-center text-blue-400">
-        <i class="fa-solid fa-earth-americas text-lg"></i>
+  <!-- ÜST NAVİGASYON BARI (SOL ÜST: KAYIT/PROFİL | ORTA: PİXEL-ART | SAĞ ÜST: PROJELERİM) -->
+  <header class="glass-panel border-b border-slate-800/80 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 z-30 shrink-0">
+
+    <!-- SOL ÜST: Kayıt Ol Butonu veya Kayıtlı Oyuncu Kartı -->
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="guestRegisterBtn" onclick="openRegisterModal()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all active:scale-95 shrink-0">
+        <i class="fa-solid fa-user-plus"></i>
+        <span>Kayıt Ol</span>
+      </button>
+
+      <!-- Kayıtlı Kullanıcı Profil Bilgisi -->
+      <div id="userProfileCard" class="hidden items-center gap-2 bg-slate-900/90 border border-slate-700/70 rounded-2xl px-2 py-1 min-w-0">
+        <img id="headerUserAvatar" src="" alt="PP" class="w-8 h-8 rounded-xl object-cover border border-indigo-400/50 shrink-0">
+        <div class="min-w-0 pr-1">
+          <div class="flex items-center gap-1.5">
+            <span id="headerUserName" class="font-extrabold text-xs truncate max-w-[76px] sm:max-w-[115px]">Oyuncu</span>
+            <span id="headerUserLevel" class="px-1.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono-code text-[10px] font-bold shrink-0">Lv.1</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono-code">
+            <span id="headerUserId" class="text-cyan-400">#PX-0000</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="headerTotalPlaced" class="hidden sm:inline">0 px</span>
+          </div>
+        </div>
+        <button onclick="openRegisterModal()" title="Profili Düzenle" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white text-xs transition-colors">
+          <i class="fa-solid fa-pen"></i>
+        </button>
       </div>
-      <div>
-        <h1 class="font-extrabold text-sm md:text-base leading-tight">MSZ Pixel</h1>
-        <div class="flex items-center gap-2 text-xs text-slate-400">
-          <span id="statusIndicator" class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-          <span id="mqttStatus">Bağlanıyor...</span>
+
+      <!-- Enerji / Piksel Hakkı Sayacı -->
+      <div id="pixelQuotaBadge" class="hidden items-center gap-1.5 bg-slate-900/90 border border-emerald-500/30 rounded-2xl px-2.5 py-1.5 shrink-0">
+        <i class="fa-solid fa-bolt text-emerald-400 text-xs"></i>
+        <div>
+          <div class="font-mono-code text-xs font-extrabold text-white leading-none">
+            <span id="currentQuotaText">100</span>/<span id="maxQuotaText">100</span>
+          </div>
+          <div id="regenTimerText" class="font-mono-code text-[9px] text-emerald-300/90 leading-tight mt-0.5">Full</div>
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button onclick="toggleGrid()" id="gridBtn" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium border border-blue-500 flex items-center gap-1.5 transition-colors">
-        <i class="fa-solid fa-border-all"></i><span class="hidden sm:inline">Izgara</span>
+
+    <!-- ORTA: Oyun Başlığı & Bağlantı Durumu -->
+    <div class="hidden lg:flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-md">
+        <i class="fa-solid fa-border-all text-white text-sm"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-black text-base tracking-wider bg-gradient-to-r from-white via-cyan-200 to-indigo-300 bg-clip-text text-transparent">PİXEL-ART</h1>
+          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.2</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+          <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connLabel">Bağlanıyor...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAĞ ÜST: Proje Alanı Butonu + Izgara + Chat -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="toggleGrid()" id="gridBtn" title="Izgara Çizgileri" class="p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors">
+        <i class="fa-solid fa-table-cells"></i>
       </button>
-      <button onclick="resetView()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition-colors" title="Haritayı Ortala">
-        <i class="fa-solid fa-compress"></i><span class="hidden sm:inline">Ortala</span>
-      </button>
-      <button onclick="toggleAudio()" id="audioBtn" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs border border-slate-700 transition-colors" title="Ses Aç/Kapat">
+
+      <button onclick="toggleAudio()" id="audioBtn" title="Ses Efektleri" class="hidden sm:flex p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition-colors">
         <i class="fa-solid fa-volume-high"></i>
       </button>
-      <button onclick="toggleChat()" class="md:hidden p-2 bg-blue-600 text-white rounded-lg text-xs font-medium transition-colors" title="Chat">
+
+      <!-- PROJE ALANI BUTONU (SAĞ ÜST) -->
+      <button onclick="toggleProjectPanel()" id="projectToggleBtn" class="px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-blue-600/25 flex items-center gap-1.5 transition-all active:scale-95">
+        <i class="fa-solid fa-layer-group"></i>
+        <span class="hidden sm:inline">Projelerim</span>
+        <span id="projectCountPill" class="px-1.5 py-0.2 bg-slate-950/40 rounded-md font-mono-code text-[10px]">1</span>
+      </button>
+
+      <!-- Mobil Sohbet Butonu -->
+      <button onclick="toggleChat()" class="md:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs relative">
         <i class="fa-solid fa-comments"></i>
       </button>
     </div>
   </header>
 
+  <!-- ANA ÇALIŞMA ALANI -->
   <div class="flex-1 flex relative overflow-hidden">
-    <div class="flex-1 relative bg-slate-950 flex items-center justify-center overflow-hidden cursor-crosshair" id="canvasViewport">
-      <canvas id="worldCanvas" class="shadow-2xl"></canvas>
-      <div class="absolute bottom-5 left-5 flex flex-col bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-1 gap-1 shadow-2xl z-20">
-        <button onclick="zoomInButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-lg text-lg font-bold transition-colors active:scale-90" title="Yakınlaş">
-          <i class="fa-solid fa-plus text-sm"></i>
-        </button>
-        <div class="h-px bg-slate-800"></div>
-        <button onclick="zoomOutButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-lg text-lg font-bold transition-colors active:scale-90" title="Uzaklaş">
-          <i class="fa-solid fa-minus text-sm"></i>
-        </button>
-        <div class="h-px bg-slate-800"></div>
-        <button onclick="resetView()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-lg text-xs font-bold transition-colors active:scale-90" title="Sıfırla">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
+
+    <!-- KANVAS ALANI (600x600 = 360.000 PİKSEL) -->
+    <div id="canvasViewport" class="flex-1 relative bg-[#060911] flex items-center justify-center overflow-hidden cursor-none">
+      <canvas id="worldCanvas"></canvas>
+
+      <!-- PİKSEL BİLGİ KARTI (PC 5sn Hover / Mobil 3sn Basılı Tutma) -->
+      <div id="pixelInspectTooltip" class="hidden fixed z-40 pointer-events-none glass-panel border border-amber-400/50 rounded-2xl px-3.5 py-2.5 shadow-2xl text-xs max-w-[240px] transition-opacity duration-150">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="inspectColorDot" class="w-3.5 h-3.5 rounded-md border border-white/60 shrink-0"></span>
+          <span id="inspectCoordText" class="font-mono-code font-bold text-cyan-300 text-[11px]">X: 0, Y: 0</span>
+        </div>
+        <div id="inspectAuthorText" class="font-extrabold text-white truncate">Boyanmamış (Boş)</div>
+        <div id="inspectTimeText" class="text-[10px] text-slate-300 font-mono-code mt-0.5">—</div>
       </div>
-      <div class="absolute top-4 left-4 bg-slate-900/85 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-lg text-xs text-slate-300 shadow-md font-mono z-20 flex items-center gap-3">
-        <span id="coordDisplay">X: 0, Y: 0</span>
-        <span class="text-slate-700">|</span>
-        <span class="text-emerald-400 font-semibold">3x Harita | Sadece İç Karalar Boyanabilir</span>
+
+      <!-- Sol Alt Zoom, Saat & Versiyon (v1.2) -->
+      <div class="absolute bottom-24 sm:bottom-5 left-4 flex flex-col items-start gap-2 z-20">
+        <div class="flex flex-col glass-panel rounded-2xl p-1 gap-1 shadow-2xl">
+          <button onclick="zoomInButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-xl transition-colors active:scale-90" title="Yakınlaş">
+            <i class="fa-solid fa-plus text-xs"></i>
+          </button>
+          <div class="h-px bg-slate-800"></div>
+          <button onclick="zoomOutButton()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-xl transition-colors active:scale-90" title="Uzaklaş">
+            <i class="fa-solid fa-minus text-xs"></i>
+          </button>
+          <div class="h-px bg-slate-800"></div>
+          <button onclick="resetView()" class="w-9 h-9 flex items-center justify-center hover:bg-slate-800 text-slate-200 rounded-xl transition-colors active:scale-90" title="Ortala">
+            <i class="fa-solid fa-crosshairs text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Gerçek Zamanlı Saat & Versiyon v1.2 -->
+        <div class="glass-panel px-3 py-1.5 rounded-xl border border-slate-700/70 shadow-lg flex items-center gap-2 text-[11px] font-mono-code">
+          <i id="skyPhaseIcon" class="fa-solid fa-sun text-amber-400"></i>
+          <span id="liveClockDisplay" class="font-bold text-slate-100">12:00:00</span>
+          <span class="text-slate-600">|</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.2</span>
+        </div>
+      </div>
+
+      <!-- Sol Üst Koordinat & Boyanan Piksel Göstergesi -->
+      <div class="absolute top-3 left-4 glass-panel px-3 py-1.5 rounded-xl text-xs text-slate-300 shadow-lg font-mono-code z-20 flex items-center gap-2.5">
+        <span id="coordDisplay" class="text-cyan-300 font-bold">X: 0, Y: 0</span>
+        <span class="text-slate-700">•</span>
+        <span id="totalPaintedDisplay" class="text-slate-400">0 / 360.000 px</span>
+      </div>
+
+      <!-- Alan Seçim Modu Uyarı Bandı -->
+      <div id="selectionModeBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-blue-600/95 text-white px-4 py-2 rounded-2xl shadow-2xl border border-blue-300/40 text-xs font-bold z-30 flex items-center gap-2.5 whitespace-nowrap">
+        <i class="fa-solid fa-vector-square animate-bounce"></i>
+        <span>Kanvas üzerinde sürükleyerek mavi kare alan seç!</span>
+        <button onclick="cancelAreaSelection()" class="ml-1 px-2 py-0.5 bg-slate-950/40 hover:bg-slate-950/60 rounded-lg text-[11px]">İptal</button>
+      </div>
+
+      <!-- SAĞ ÜST ÇOKLU PROJE YÖNETİM PANELİ -->
+      <div id="projectPanel" class="hidden absolute top-3 right-3 w-[calc(100%-1.5rem)] sm:w-80 glass-panel rounded-3xl p-4 shadow-2xl border border-blue-500/30 z-30 max-h-[82vh] overflow-y-auto scrollbar-thin">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-blue-500/20 border border-blue-400/30 text-blue-400 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <h3 class="font-extrabold text-sm text-white">Proje Alanı</h3>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="createNewProject()" title="Yeni Proje Ekle" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> Yeni
+            </button>
+            <button onclick="toggleProjectPanel()" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- PROJE SEKMELERİ (Birden fazla proje arası hızlı geçiş) -->
+        <div id="projectTabsList" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2.5 border-b border-slate-800 scrollbar-thin"></div>
+
+        <!-- Aktif Proje Detayları -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" id="activeProjectNameInput" onchange="renameActiveProject(this.value)" maxlength="20"
+                   class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500">
+            <button onclick="deleteActiveProject()" title="Bu Projeyi Sil" class="p-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 text-xs">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+
+          <!-- Adım 1: Mavi Alan Seç -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold text-slate-300 uppercase">1. Seçim Alanı</span>
+              <span id="projectAreaBadge" class="text-[11px] font-mono-code text-blue-400">Seçilmedi</span>
+            </div>
+            <button onclick="startAreaSelection()" class="w-full py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+              <i class="fa-solid fa-crop-simple"></i>
+              <span>Alan Seç (Mavi Kutu Çiz)</span>
+            </button>
+          </div>
+
+          <!-- Adım 2: Cihazdan Fotoğraf Seç -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold text-slate-300 uppercase">2. Görsel Yükle</span>
+              <span id="projectImgStatus" class="text-[11px] text-slate-400">Yok</span>
+            </div>
+            <label for="projectImageInput" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <i class="fa-solid fa-folder-open text-amber-400"></i>
+              <span>Cihazdan Fotoğraf Seç</span>
+            </label>
+            <input type="file" id="projectImageInput" accept="image/*" onchange="handleProjectImageSelect(event)" class="hidden">
+          </div>
+
+          <!-- İlerleme ve Boya Butonu -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">İşlenen Piksel:</span>
+              <span id="projectProgressText" class="font-mono-code font-bold text-emerald-400">0 / 0</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="projectProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <button onclick="paintProjectPixels()" id="paintProjectBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-95">
+              <i class="fa-solid fa-paintbrush"></i>
+              <span>Boya (Piksel Hakkıyla İşle)</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div id="chatSidebar" class="w-full md:w-80 bg-slate-900 border-l border-slate-800 flex flex-col absolute md:relative inset-0 z-30 transform translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
-      <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
+    <!-- SAĞ SOHBET PANELİ -->
+    <aside id="chatSidebar" class="w-full md:w-80 glass-panel border-l border-slate-800/90 flex flex-col absolute md:relative inset-0 z-30 transform translate-x-full md:translate-x-0 transition-transform duration-300">
+      <div class="p-3 border-b border-slate-800/80 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-comments text-blue-400 text-sm"></i>
-          <span class="font-bold text-sm">Canlı Chat</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span class="font-extrabold text-xs uppercase tracking-wider text-slate-200">Canlı Sohbet</span>
         </div>
-        <button onclick="toggleChat()" class="md:hidden text-slate-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
+        <button onclick="toggleChat()" class="md:hidden w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-3 font-sans text-xs scrollbar-thin">
-        <div class="bg-blue-950/40 border border-blue-800/40 text-blue-300 p-2.5 rounded-lg text-xs leading-relaxed">
-          🌍 <strong>MSZ Pixel 3x Ölçekte Hazır!</strong><br>Karalar beyaz, deniz sınırları siyah piksellerle kaplıdır.
+
+      <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
+        <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
+          🎨 <strong>PİXEL-ART v1.2'ye Hoş Geldin!</strong><br>
+          600×600 kanaviçede 360.000 piksel seni bekliyor. Kayıt olup kodunu girerek boyamaya ve sohbete katılabilirsin!
         </div>
       </div>
-      <form id="chatForm" onsubmit="sendChatMessage(event)" class="p-3 border-t border-slate-800 flex gap-2">
-        <input type="text" id="chatInput" placeholder="Mesaj yaz..." maxlength="100"
-               class="flex-1 bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
-        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors">
+
+      <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800/80 flex gap-2">
+        <input type="text" id="chatInput" maxlength="150" placeholder="Mesaj yaz..."
+               class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors">
           <i class="fa-solid fa-paper-plane"></i>
         </button>
       </form>
-    </div>
+    </aside>
   </div>
 
-  <footer class="bg-slate-900 border-t border-slate-800 p-3 z-20 shrink-0">
-    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 overflow-x-auto pb-1 scrollbar-thin">
-      <div class="flex items-center gap-2 border-b sm:border-b-0 sm:border-r border-slate-800 pb-2 sm:pb-0 sm:pr-4 shrink-0">
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Boyut:</span>
-        <div class="flex gap-1">
-          <button onclick="setBrushSize(1)" id="brushBtn1" class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold border border-blue-400">1x1</button>
-          <button onclick="setBrushSize(2)" id="brushBtn2" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 hover:bg-slate-700">2x2</button>
-          <button onclick="setBrushSize(3)" id="brushBtn3" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 hover:bg-slate-700">3x3</button>
-        </div>
+  <!-- ALT RENK PALETİ BARI -->
+  <footer class="glass-panel border-t border-slate-800/90 px-3 py-2.5 z-30 shrink-0">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="activeColorPreview" class="w-8 h-8 rounded-xl border-2 border-white shadow-md" style="background-color: #ef4444;"></div>
+        <span id="activeColorHex" class="hidden sm:inline font-mono-code text-xs font-bold text-slate-300">#EF4444</span>
       </div>
-      <div id="paletteContainer" class="flex items-center gap-1.5 mx-auto overflow-x-auto py-0.5"></div>
-      <div class="flex items-center gap-2 shrink-0 border-t sm:border-t-0 sm:border-l border-slate-800 pt-2 sm:pt-0 sm:pl-3">
-        <label class="text-xs text-slate-400 font-semibold">Özel Renk:</label>
-        <input type="color" id="customColorInput" onchange="selectCustomColor(this.value)" value="#ef4444" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0">
+
+      <div id="paletteContainer" class="flex items-center gap-1.5 overflow-x-auto py-0.5 scrollbar-thin"></div>
+
+      <div class="flex items-center gap-1.5 shrink-0 border-l border-slate-800 pl-2.5">
+        <label for="customColorInput" class="text-[11px] font-bold text-slate-400 hidden sm:inline">Özel:</label>
+        <input type="color" id="customColorInput" value="#ef4444" onchange="selectColor(this.value)"
+               class="w-8 h-8 rounded-xl cursor-pointer bg-transparent border-0 p-0">
       </div>
     </div>
   </footer>
 
   <script>
+    // ==================== SABİTLER & YAPILANDIRMA ====================
+    const CANVAS_SIZE = 600; // 600x600 = 360.000 piksel
+    const SECRET_ACCESS_CODE = "MSZ800DE";
+    const TARHANA_REDIRECT_URL = "https://tarhanachat.com/kase-e855gua";
+    const REGEN_SECONDS = 60; // Her 1 piksel hakkı 1 dakikada (60 sn) dolar
+
+    const MQTT_BROKERS = [
+      { host: "broker.emqx.io", port: 8084, ssl: true, path: "/mqtt" },
+      { host: "broker.hivemq.com", port: 8884, ssl: true, path: "/mqtt" }
+    ];
+    const MQTT_TOPIC_PIXEL = "pixel_art_600/pixels/v2";
+    const MQTT_TOPIC_CHAT = "pixel_art_600/chat/v2";
+
+    const PALETTE = [
+      "#ef4444", "#f97316", "#eab308", "#22c55e", "#10b981", "#06b6d4",
+      "#3b82f6", "#6366f1", "#a855f7", "#ec4899", "#f43f5e", "#78350f",
+      "#000000", "#475569", "#94a3b8", "#ffffff"
+    ];
+
+    const NAME_COLORS = [
+      "#38bdf8", "#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#f97316"
+    ];
+
+    // ==================== SES EFEKTLERİ ====================
     const audio = {
-      enabled: true, ctx: null,
+      enabled: true,
+      ctx: null,
       init() {
         if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       },
       playPaintSound() {
-        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
         try {
-          const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(440, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.04);
-          gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.04);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.04);
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.045);
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.045);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.045);
         } catch (e) {}
       },
-      playChatSound() {
-        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      playLevelUpSound() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
         try {
-          const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(587.33, this.ctx.currentTime);
-          osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.08);
-          gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.2);
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.08);
+          osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.16);
+          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.32);
         } catch (e) {}
       }
     };
 
-    const WORLD_WIDTH = 3000;
-    const WORLD_HEIGHT = 1500;
-    let landMask = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
-    let paintableMask = new Uint8Array(WORLD_WIDTH * WORLD_HEIGHT);
+    // ==================== KULLANICI PROFİLİ, SEVİYE & ENERJİ SİSTEMİ ====================
+    let firebaseUid = null;
+    let userProfile = null;
+    let selectedNameColor = NAME_COLORS[0];
+    let tempUploadedAvatar = "";
 
-    const PALETTE = [
-      { name: "Kırmızı", hex: "#ef4444" }, { name: "Siyah", hex: "#000000" },
-      { name: "Beyaz", hex: "#ffffff" }, { name: "Koyu Gri", hex: "#334155" },
-      { name: "Gri", hex: "#64748b" }, { name: "Koyu Kırmızı", hex: "#991b1b" },
-      { name: "Turuncu", hex: "#f97316" }, { name: "Sarı", hex: "#eab308" },
-      { name: "Açık Yeşil", hex: "#22c55e" }, { name: "Koyu Yeşil", hex: "#15803d" },
-      { name: "Açık Mavi", hex: "#38bdf8" }, { name: "Mavi", hex: "#2563eb" },
-      { name: "Lacivert", hex: "#1e3a8a" }, { name: "Mor", hex: "#a855f7" },
-      { name: "Pembe", hex: "#ec4899" }, { name: "Kahverengi", hex: "#78350f" }
-    ];
-
-    // === MSZ Pixel - Çoklu Broker Yapılandırması ===
-    const MQTT_BROKERS = [
-      { host: "broker.emqx.io",    port: 8084, ssl: true,  path: "/mqtt" },
-      { host: "broker.hivemq.com", port: 8884, ssl: true,  path: "/mqtt" },
-      { host: "test.mosquitto.org",port: 8081, ssl: true,  path: "/mqtt" }
-    ];
-    const MQTT_TOPIC_PIXEL = "msz_pixel/pixel/v1";
-    const MQTT_TOPIC_CHAT  = "msz_pixel/chat/v1";
-    const LS_PIXEL_KEY     = "msz_pixel_last_pixel";
-    const LS_CHAT_KEY      = "msz_pixel_last_chat";
-
-    let username = "Oyuncu";
-    let selectedColor = PALETTE[0].hex;
-    let brushSize = 1;
-    let showGrid = true;
-
-    function handleLogin(e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById('usernameInput');
-      const val = input ? input.value.trim() : '';
-      if (val) username = val;
-      document.getElementById('loginModal').classList.add('hidden');
-      audio.init();
-      // BroadcastChannel'e kullanıcı adını bildir
-      if (localChannel) localChannel.postMessage({ type: 'hello', user: username });
+    function generateDefaultAvatar(name, color) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const g = c.getContext('2d');
+      g.fillStyle = color || "#3b82f6";
+      g.fillRect(0, 0, 96, 96);
+      g.fillStyle = "#0f172a";
+      g.font = "900 42px Inter, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText((name || "P").charAt(0).toUpperCase(), 48, 52);
+      return c.toDataURL("image/png");
     }
 
-    let zoomLevel = 0.8, viewX = 0, viewY = 0;
-    let isMouseDown = false, isDragging = false;
-    let dragStartX = 0, dragStartY = 0, dragStartViewX = 0, dragStartViewY = 0;
+    function computeLevelFromPlaced(totalPlaced) {
+      return Math.floor(totalPlaced / 50) + 1;
+    }
+
+    function computeMaxQuotaFromLevel(level) {
+      return 100 + (level - 1) * 10;
+    }
+
+    function loadUserProfile() {
+      try {
+        const raw = localStorage.getItem("pixel_art_user_v2");
+        if (raw) {
+          userProfile = JSON.parse(raw);
+          recalculateRegen();
+          updateUserUI();
+        }
+      } catch (e) {}
+    }
+
+    function saveUserProfile() {
+      if (!userProfile) return;
+      try {
+        localStorage.setItem("pixel_art_user_v2", JSON.stringify(userProfile));
+      } catch (e) {}
+      if (typeof window.FB !== 'undefined' && firebaseUid) {
+        const { db, ref, set } = window.FB;
+        set(ref(db, `users/${firebaseUid}`), {
+          id: userProfile.id,
+          name: userProfile.name,
+          nameColor: userProfile.nameColor,
+          level: userProfile.level,
+          totalPlaced: userProfile.totalPlaced,
+          maxPixels: userProfile.maxPixels,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    function recalculateRegen() {
+      if (!userProfile || !userProfile.registered) return;
+      const now = Date.now();
+      if (userProfile.currentPixels >= userProfile.maxPixels) {
+        userProfile.currentPixels = userProfile.maxPixels;
+        userProfile.lastRegenTime = now;
+        return;
+      }
+      const elapsedMs = now - (userProfile.lastRegenTime || now);
+      const gained = Math.floor(elapsedMs / (REGEN_SECONDS * 1000));
+      if (gained > 0) {
+        userProfile.currentPixels = Math.min(userProfile.maxPixels, userProfile.currentPixels + gained);
+        userProfile.lastRegenTime += gained * REGEN_SECONDS * 1000;
+        if (userProfile.currentPixels >= userProfile.maxPixels) {
+          userProfile.lastRegenTime = now;
+        }
+        saveUserProfile();
+      }
+    }
+
+    function consumePixelsAndGainXP(count) {
+      if (!userProfile || count <= 0) return;
+      const wasFull = userProfile.currentPixels >= userProfile.maxPixels;
+      userProfile.currentPixels = Math.max(0, userProfile.currentPixels - count);
+      if (wasFull && userProfile.currentPixels < userProfile.maxPixels) {
+        userProfile.lastRegenTime = Date.now();
+      }
+
+      const oldLevel = userProfile.level;
+      userProfile.totalPlaced += count;
+      const newLevel = computeLevelFromPlaced(userProfile.totalPlaced);
+      if (newLevel > oldLevel) {
+        const levelDiff = newLevel - oldLevel;
+        userProfile.level = newLevel;
+        userProfile.maxPixels = computeMaxQuotaFromLevel(newLevel);
+        userProfile.currentPixels = Math.min(userProfile.maxPixels, userProfile.currentPixels + levelDiff * 10);
+        audio.playLevelUpSound();
+        showToast(`Tebrikler! Seviye ${newLevel} oldun! Kapasite +${levelDiff * 10} arttı.`, "success");
+      }
+
+      saveUserProfile();
+      updateUserUI();
+    }
+
+    function updateUserUI() {
+      const regBtn = document.getElementById('guestRegisterBtn');
+      const card = document.getElementById('userProfileCard');
+      const quota = document.getElementById('pixelQuotaBadge');
+
+      if (!userProfile || !userProfile.registered) {
+        regBtn.classList.remove('hidden');
+        card.classList.add('hidden');
+        card.classList.remove('flex');
+        quota.classList.add('hidden');
+        quota.classList.remove('flex');
+        return;
+      }
+
+      regBtn.classList.add('hidden');
+      card.classList.remove('hidden');
+      card.classList.add('flex');
+      quota.classList.remove('hidden');
+      quota.classList.add('flex');
+
+      document.getElementById('headerUserAvatar').src = userProfile.avatar || generateDefaultAvatar(userProfile.name, userProfile.nameColor);
+      const nameEl = document.getElementById('headerUserName');
+      nameEl.innerText = userProfile.name;
+      nameEl.style.color = userProfile.nameColor;
+      document.getElementById('headerUserLevel').innerText = `Lv.${userProfile.level}`;
+      document.getElementById('headerUserId').innerText = userProfile.id;
+      document.getElementById('headerTotalPlaced').innerText = `${userProfile.totalPlaced} px`;
+
+      document.getElementById('currentQuotaText').innerText = userProfile.currentPixels;
+      document.getElementById('maxQuotaText').innerText = userProfile.maxPixels;
+    }
+
+    setInterval(() => {
+      if (!userProfile || !userProfile.registered) return;
+      recalculateRegen();
+      updateUserUI();
+      const timerEl = document.getElementById('regenTimerText');
+      if (userProfile.currentPixels >= userProfile.maxPixels) {
+        timerEl.innerText = "Full";
+      } else {
+        const elapsed = Math.floor((Date.now() - userProfile.lastRegenTime) / 1000);
+        const rem = Math.max(1, REGEN_SECONDS - (elapsed % REGEN_SECONDS));
+        timerEl.innerText = `+1 (${rem}sn)`;
+      }
+    }, 1000);
+
+    // ==================== KAYIT MODALI & ERİŞİM KODU YÖNLENDİRMESİ ====================
+    function openCodeHelpModal() {
+      const modal = document.getElementById('codeHelpModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCodeHelpModal() {
+      const modal = document.getElementById('codeHelpModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmRedirectTarhana() {
+      window.open(TARHANA_REDIRECT_URL, "_blank", "noopener,noreferrer");
+      closeCodeHelpModal();
+    }
+
+    function openRegisterModal() {
+      buildNameColorPicker();
+      if (userProfile && userProfile.registered) {
+        document.getElementById('regNameInput').value = userProfile.name;
+        selectedNameColor = userProfile.nameColor || NAME_COLORS[0];
+        tempUploadedAvatar = userProfile.avatar || "";
+        document.getElementById('regAvatarPreview').src = tempUploadedAvatar || generateDefaultAvatar(userProfile.name, selectedNameColor);
+      } else {
+        tempUploadedAvatar = "";
+        document.getElementById('regAvatarPreview').src = generateDefaultAvatar("P", selectedNameColor);
+      }
+      const modal = document.getElementById('registerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRegisterModal() {
+      const modal = document.getElementById('registerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function buildNameColorPicker() {
+      const container = document.getElementById('nameColorPicker');
+      container.innerHTML = "";
+      NAME_COLORS.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        const active = selectedNameColor.toLowerCase() === hex.toLowerCase();
+        btn.className = `w-7 h-7 rounded-xl border-2 transition-transform ${active ? "border-white scale-110 shadow-md" : "border-transparent opacity-80 hover:opacity-100"}`;
+        btn.style.backgroundColor = hex;
+        btn.onclick = () => {
+          selectedNameColor = hex;
+          buildNameColorPicker();
+          if (!tempUploadedAvatar) {
+            const nm = document.getElementById('regNameInput').value.trim() || "P";
+            document.getElementById('regAvatarPreview').src = generateDefaultAvatar(nm, selectedNameColor);
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function handleAvatarUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('regAvatarFileName').innerText = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 96; c.height = 96;
+          const g = c.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          g.drawImage(img, sx, sy, minSide, minSide, 0, 0, 96, 96);
+          tempUploadedAvatar = c.toDataURL("image/jpeg", 0.85);
+          document.getElementById('regAvatarPreview').src = tempUploadedAvatar;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitRegistration(e) {
+      e.preventDefault();
+      const code = document.getElementById('regCodeInput').value.trim();
+      const name = document.getElementById('regNameInput').value.trim();
+
+      if (code !== SECRET_ACCESS_CODE) {
+        showToast("Hatalı erişim kodu! Doğru kodu öğrenmek için 'Kod ne?' butonuna bas.", "error");
+        return;
+      }
+      if (!name) {
+        showToast("Lütfen bir oyuncu adı gir.", "error");
+        return;
+      }
+
+      const avatarData = tempUploadedAvatar || generateDefaultAvatar(name, selectedNameColor);
+
+      if (userProfile && userProfile.registered) {
+        userProfile.name = name;
+        userProfile.avatar = avatarData;
+        userProfile.nameColor = selectedNameColor;
+      } else {
+        const randomId = `#PX-${Math.floor(1000 + Math.random() * 9000)}`;
+        userProfile = {
+          registered: true,
+          id: randomId,
+          name: name,
+          avatar: avatarData,
+          nameColor: selectedNameColor,
+          level: 1,
+          totalPlaced: 0,
+          maxPixels: 100,
+          currentPixels: 100,
+          lastRegenTime: Date.now()
+        };
+      }
+
+      saveUserProfile();
+      updateUserUI();
+      closeRegisterModal();
+      audio.init();
+      showToast(`Hoş geldin ${name}! Artık piksel atabilir ve sohbete yazabilirsin.`, "success");
+    }
+
+    // ==================== 600x600 KANVAS & İNCELEME (INSPECT) ====================
+    let selectedColor = PALETTE[0];
+    let showGrid = true;
+    let zoomLevel = 1.0;
+    let viewX = 0;
+    let viewY = 0;
+
+    let isMouseDown = false;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartViewX = 0;
+    let dragStartViewY = 0;
     let touchStartDist = 0;
 
     const viewport = document.getElementById('canvasViewport');
     const canvas = document.getElementById('worldCanvas');
     const ctx = canvas.getContext('2d');
 
-    const offscreenCanvas = document.createElement('canvas');
-    offscreenCanvas.width = WORLD_WIDTH;
-    offscreenCanvas.height = WORLD_HEIGHT;
-    const offscreenCtx = offscreenCanvas.getContext('2d');
+    const boardCanvas = document.createElement('canvas');
+    boardCanvas.width = CANVAS_SIZE;
+    boardCanvas.height = CANVAS_SIZE;
+    const boardCtx = boardCanvas.getContext('2d');
+    boardCtx.fillStyle = "#ffffff";
+    boardCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
     const modifiedPixels = new Map();
+    const pixelMetaMap = new Map(); // "x,y" -> { user, time, color }
 
-    function loadWorldMap() {
-      const mapImg = new Image();
-      mapImg.crossOrigin = "anonymous";
-      mapImg.onload = () => {
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = WORLD_WIDTH; tempCanvas.height = WORLD_HEIGHT;
-        const tempCtx = tempCanvas.getContext('2d');
-        tempCtx.fillStyle = "#ffffff";
-        tempCtx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        tempCtx.drawImage(mapImg, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        const imgData = tempCtx.getImageData(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        const data = imgData.data;
-        for (let i = 0; i < WORLD_WIDTH * WORLD_HEIGHT; i++) {
-          const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-          landMask[i] = (r > 240 && g > 240 && b > 240) ? 0 : 1;
-        }
-        renderProcessedMapBuffer();
-        renderCanvas();
-      };
-      mapImg.onerror = () => { drawFallbackWorldMap(); renderCanvas(); };
-      mapImg.src = "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/World_map_-_low_resolution.svg/1280px-World_map_-_low_resolution.svg.png";
+    let hoverPixel = null;
+    let pointerScreenPos = { x: -100, y: -100, inside: false };
+    let hoverInspectTimer = null;
+    let touchHoldTimer = null;
+    let inspectedKey = null;
+
+    const SKY_STARS = Array.from({ length: 110 }, (_, i) => ({
+      rx: ((i * 73 + 19) % 1000) / 1000,
+      ry: ((i * 137 + 41) % 1000) / 1000,
+      size: (i % 3 === 0) ? 2 : 1.2,
+      phase: (i * 0.7) % (Math.PI * 2)
+    }));
+    let shootingStars = [];
+
+    function getContrastColorsAt(px, py) {
+      const hex = modifiedPixels.get(`${px},${py}`) || "#ffffff";
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.substring(0, 2), 16) || 255;
+      const g = parseInt(clean.substring(2, 4), 16) || 255;
+      const b = parseInt(clean.substring(4, 6), 16) || 255;
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      if (lum > 0.52) {
+        return { primary: "#000000", secondary: "#f59e0b" };
+      } else {
+        return { primary: "#ffffff", secondary: "#38bdf8" };
+      }
     }
 
-    function renderProcessedMapBuffer() {
-      const outImgData = offscreenCtx.createImageData(WORLD_WIDTH, WORLD_HEIGHT);
-      const outData = outImgData.data;
-      const oceanR = 15, oceanG = 23, oceanB = 42;
-      for (let y = 0; y < WORLD_HEIGHT; y++) {
-        for (let x = 0; x < WORLD_WIDTH; x++) {
-          const idx = y * WORLD_WIDTH + x;
-          const outIdx = idx * 4;
-          if (landMask[idx] === 0) {
-            paintableMask[idx] = 0;
-            outData[outIdx] = oceanR; outData[outIdx+1] = oceanG; outData[outIdx+2] = oceanB; outData[outIdx+3] = 255;
-          } else {
-            let isCoastline = false;
-            if (x === 0 || x === WORLD_WIDTH - 1 || y === 0 || y === WORLD_HEIGHT - 1) isCoastline = true;
-            else if (landMask[idx-1] === 0 || landMask[idx+1] === 0 || landMask[idx-WORLD_WIDTH] === 0 || landMask[idx+WORLD_WIDTH] === 0) isCoastline = true;
-            if (isCoastline) {
-              paintableMask[idx] = 0;
-              outData[outIdx] = 0; outData[outIdx+1] = 0; outData[outIdx+2] = 0; outData[outIdx+3] = 255;
-            } else {
-              paintableMask[idx] = 1;
-              outData[outIdx] = 255; outData[outIdx+1] = 255; outData[outIdx+2] = 255; outData[outIdx+3] = 255;
-            }
+    function formatInspectTime(ts) {
+      if (!ts) return "Bilinmeyen zaman";
+      const d = new Date(ts);
+      const datePart = d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timePart = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return `${datePart} • ${timePart}`;
+    }
+
+    function showPixelInspectTooltip(px, py, clientX, clientY) {
+      const tip = document.getElementById('pixelInspectTooltip');
+      const key = `${px},${py}`;
+      const hex = modifiedPixels.get(key) || "#ffffff";
+      const meta = pixelMetaMap.get(key);
+
+      document.getElementById('inspectColorDot').style.backgroundColor = hex;
+      document.getElementById('inspectCoordText').innerText = `X: ${px}, Y: ${py} (${hex.toUpperCase()})`;
+
+      if (meta && meta.user) {
+        document.getElementById('inspectAuthorText').innerText = `Boyayan: ${meta.user}`;
+        document.getElementById('inspectTimeText').innerText = formatInspectTime(meta.time);
+      } else if (modifiedPixels.has(key)) {
+        document.getElementById('inspectAuthorText').innerText = "Boyayan: Stüdyo Sanatçısı";
+        document.getElementById('inspectTimeText').innerText = "Kayıtlı piksel";
+      } else {
+        document.getElementById('inspectAuthorText').innerText = "Henüz boyanmamış (Beyaz)";
+        document.getElementById('inspectTimeText').innerText = "Tıklayarak ilk sen boya!";
+      }
+
+      const safeX = Math.min(window.innerWidth - 250, Math.max(12, clientX + 14));
+      const safeY = Math.min(window.innerHeight - 100, Math.max(64, clientY - 72));
+      tip.style.left = `${safeX}px`;
+      tip.style.top = `${safeY}px`;
+      tip.classList.remove('hidden');
+      inspectedKey = key;
+    }
+
+    function hidePixelInspectTooltip() {
+      const tip = document.getElementById('pixelInspectTooltip');
+      if (tip) tip.classList.add('hidden');
+      inspectedKey = null;
+    }
+
+    function scheduleHoverInspect(coords, clientX, clientY) {
+      if (!coords) {
+        clearTimeout(hoverInspectTimer);
+        hoverInspectTimer = null;
+        hidePixelInspectTooltip();
+        return;
+      }
+      const key = `${coords.x},${coords.y}`;
+      if (inspectedKey && inspectedKey !== key) {
+        hidePixelInspectTooltip();
+      }
+      clearTimeout(hoverInspectTimer);
+      hoverInspectTimer = setTimeout(() => {
+        showPixelInspectTooltip(coords.x, coords.y, clientX, clientY);
+      }, 5000);
+    }
+
+    // ==================== BİLDİRİM (TOAST) ====================
+    function showToast(msg, type = "info", offerRegister = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: "border-cyan-500/40 bg-slate-900/95 text-cyan-100",
+        success: "border-emerald-500/40 bg-slate-900/95 text-emerald-200",
+        warn: "border-amber-500/50 bg-slate-900/95 text-amber-200",
+        error: "border-rose-500/50 bg-slate-900/95 text-rose-200"
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-bold flex items-center justify-between gap-3 backdrop-blur-md ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      if (offerRegister) {
+        const btn = document.createElement('button');
+        btn.className = "px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[11px] shrink-0";
+        btn.innerText = "Kayıt Ol";
+        btn.onclick = () => { el.remove(); openRegisterModal(); };
+        el.appendChild(btn);
+      }
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 3500);
+    }
+
+    // ==================== ÇOKLU PROJE ALANI YÖNETİMİ ====================
+    let projects = [];
+    let activeProjectId = null;
+    let isSelectingArea = false;
+    let areaDragStart = null;
+    const projectPreviewCache = new Map();
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem("pixel_art_projects_v2");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            projects = parsed;
+            activeProjectId = projects[0].id;
+            projects.forEach(rebuildProjectPreviewCanvas);
+            renderProjectTabs();
+            updateActiveProjectUI();
+            return;
           }
         }
-      }
-      offscreenCtx.putImageData(outImgData, 0, 0);
+      } catch (e) {}
+      createNewProject(true);
     }
 
-    function drawFallbackWorldMap() {
-      landMask.fill(0);
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = WORLD_WIDTH; tempCanvas.height = WORLD_HEIGHT;
-      const tCtx = tempCanvas.getContext('2d');
-      tCtx.fillStyle = "#000000";
-      tCtx.beginPath();
-      tCtx.ellipse(WORLD_WIDTH*0.25, WORLD_HEIGHT*0.4, WORLD_WIDTH*0.1, WORLD_HEIGHT*0.24, 0, 0, Math.PI*2);
-      tCtx.ellipse(WORLD_WIDTH*0.32, WORLD_HEIGHT*0.7, WORLD_WIDTH*0.07, WORLD_HEIGHT*0.22, 0, 0, Math.PI*2);
-      tCtx.ellipse(WORLD_WIDTH*0.55, WORLD_HEIGHT*0.36, WORLD_WIDTH*0.15, WORLD_HEIGHT*0.2, 0, 0, Math.PI*2);
-      tCtx.ellipse(WORLD_WIDTH*0.53, WORLD_HEIGHT*0.6, WORLD_WIDTH*0.09, WORLD_HEIGHT*0.22, 0, 0, Math.PI*2);
-      tCtx.ellipse(WORLD_WIDTH*0.82, WORLD_HEIGHT*0.74, WORLD_WIDTH*0.06, WORLD_HEIGHT*0.09, 0, 0, Math.PI*2);
-      tCtx.fill();
-      const imgData = tCtx.getImageData(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-      for (let i = 0; i < WORLD_WIDTH * WORLD_HEIGHT; i++) landMask[i] = imgData.data[i*4+3] > 100 ? 1 : 0;
-      renderProcessedMapBuffer();
+    function saveProjects() {
+      try {
+        localStorage.setItem("pixel_art_projects_v2", JSON.stringify(projects));
+      } catch (e) {}
+      document.getElementById('projectCountPill').innerText = projects.length;
+    }
+
+    function getActiveProject() {
+      return projects.find(p => p.id === activeProjectId) || projects[0];
+    }
+
+    function createNewProject(silent = false) {
+      const num = projects.length + 1;
+      const newProj = {
+        id: "proj_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        name: `Proje #${num}`,
+        selection: null,
+        pixels: []
+      };
+      projects.push(newProj);
+      activeProjectId = newProj.id;
+      saveProjects();
+      renderProjectTabs();
+      updateActiveProjectUI();
+      renderCanvas();
+      if (!silent) showToast(`${newProj.name} oluşturuldu!`, "info");
+    }
+
+    function switchProject(projId) {
+      activeProjectId = projId;
+      isSelectingArea = false;
+      areaDragStart = null;
+      document.getElementById('selectionModeBanner').classList.add('hidden');
+      renderProjectTabs();
+      updateActiveProjectUI();
+      renderCanvas();
+    }
+
+    function renameActiveProject(newName) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      proj.name = newName.trim() || "İsimsiz Proje";
+      saveProjects();
+      renderProjectTabs();
+    }
+
+    function deleteActiveProject() {
+      if (projects.length <= 1) {
+        const proj = getActiveProject();
+        proj.selection = null;
+        proj.pixels = [];
+        projectPreviewCache.delete(proj.id);
+        saveProjects();
+        updateActiveProjectUI();
+        renderCanvas();
+        showToast("Proje alanı temizlendi.", "info");
+        return;
+      }
+      projectPreviewCache.delete(activeProjectId);
+      projects = projects.filter(p => p.id !== activeProjectId);
+      activeProjectId = projects[0].id;
+      saveProjects();
+      renderProjectTabs();
+      updateActiveProjectUI();
+      renderCanvas();
+      showToast("Proje silindi.", "info");
+    }
+
+    function renderProjectTabs() {
+      const list = document.getElementById('projectTabsList');
+      list.innerHTML = "";
+      projects.forEach(p => {
+        const isAct = p.id === activeProjectId;
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition-all border ${
+          isAct
+            ? "bg-blue-600 text-white border-blue-400 shadow-sm"
+            : "bg-slate-900/80 text-slate-400 border-slate-800 hover:text-slate-200"
+        }`;
+        btn.innerText = p.name;
+        btn.onclick = () => switchProject(p.id);
+        list.appendChild(btn);
+      });
+      document.getElementById('projectCountPill').innerText = projects.length;
+    }
+
+    function updateActiveProjectUI() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      document.getElementById('activeProjectNameInput').value = proj.name;
+
+      if (proj.selection) {
+        document.getElementById('projectAreaBadge').innerText = `${proj.selection.w}×${proj.selection.h} (X:${proj.selection.x}, Y:${proj.selection.y})`;
+      } else {
+        document.getElementById('projectAreaBadge').innerText = "Seçilmedi";
+      }
+
+      if (proj.pixels && proj.pixels.length > 0) {
+        let done = 0;
+        proj.pixels.forEach(px => {
+          if (modifiedPixels.get(`${px.x},${px.y}`) === px.hex) done++;
+        });
+        const pct = Math.round((done / proj.pixels.length) * 100);
+        document.getElementById('projectImgStatus').innerText = `${proj.pixels.length} px hazır`;
+        document.getElementById('projectProgressText').innerText = `${done} / ${proj.pixels.length} (%${pct})`;
+        document.getElementById('projectProgressBar').style.width = `${pct}%`;
+      } else {
+        document.getElementById('projectImgStatus').innerText = "Yok";
+        document.getElementById('projectProgressText').innerText = "0 / 0";
+        document.getElementById('projectProgressBar').style.width = "0%";
+      }
+    }
+
+    function rebuildProjectPreviewCanvas(proj) {
+      if (!proj || !proj.selection || !proj.pixels || proj.pixels.length === 0) return;
+      const c = document.createElement('canvas');
+      c.width = proj.selection.w;
+      c.height = proj.selection.h;
+      const g = c.getContext('2d');
+      proj.pixels.forEach(p => {
+        g.fillStyle = p.hex;
+        g.fillRect(p.x - proj.selection.x, p.y - proj.selection.y, 1, 1);
+      });
+      projectPreviewCache.set(proj.id, c);
+    }
+
+    function toggleProjectPanel() {
+      const panel = document.getElementById('projectPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        renderProjectTabs();
+        updateActiveProjectUI();
+      }
+    }
+
+    function startAreaSelection() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      isSelectingArea = true;
+      areaDragStart = null;
+      document.getElementById('selectionModeBanner').classList.remove('hidden');
+      if (window.innerWidth < 640) {
+        document.getElementById('projectPanel').classList.add('hidden');
+      }
+    }
+
+    function cancelAreaSelection() {
+      isSelectingArea = false;
+      areaDragStart = null;
+      document.getElementById('selectionModeBanner').classList.add('hidden');
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function handleProjectImageSelect(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+
+      const proj = getActiveProject();
+      if (!proj || !proj.selection || proj.selection.w < 1 || proj.selection.h < 1) {
+        showToast("Önce 'Alan Seç' ile kanvas üzerinde mavi bir kare alan belirle!", "warn");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const { x: sx, y: sy, w, h } = proj.selection;
+          const tempC = document.createElement('canvas');
+          tempC.width = w;
+          tempC.height = h;
+          const tempG = tempC.getContext('2d');
+          tempG.drawImage(img, 0, 0, w, h);
+
+          const data = tempG.getImageData(0, 0, w, h).data;
+          const newPixels = [];
+          for (let py = 0; py < h; py++) {
+            for (let px = 0; px < w; px++) {
+              const i = (py * w + px) * 4;
+              if (data[i + 3] < 40) continue;
+              newPixels.push({
+                x: sx + px,
+                y: sy + py,
+                hex: rgbToHex(data[i], data[i + 1], data[i + 2])
+              });
+            }
+          }
+
+          proj.pixels = newPixels;
+          projectPreviewCache.set(proj.id, tempC);
+          saveProjects();
+          updateActiveProjectUI();
+          renderCanvas();
+          showToast(`Görsel ${w}×${h} alana uyarlandı! Şimdi 'Boya' tuşuna basabilirsin.`, "success");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function paintProjectPixels() {
+      if (!userProfile || !userProfile.registered) {
+        showToast("Boyama yapmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
+        return;
+      }
+      const proj = getActiveProject();
+      if (!proj || !proj.selection || !proj.pixels || proj.pixels.length === 0) {
+        showToast("Önce mavi alan seçip bir fotoğraf yüklemelisin!", "warn");
+        return;
+      }
+
+      recalculateRegen();
+      if (userProfile.currentPixels <= 0) {
+        showToast("Piksel hakkın kalmadı! Her 1 dakikada +1 hak yenilenir.", "warn");
+        return;
+      }
+
+      const remainingPixels = proj.pixels.filter(p => modifiedPixels.get(`${p.x},${p.y}`) !== p.hex);
+      if (remainingPixels.length === 0) {
+        showToast("Bu proje alanı zaten tamamen boyanmış!", "success");
+        return;
+      }
+
+      const paintCount = Math.min(userProfile.currentPixels, remainingPixels.length);
+      const paintedBatch = [];
+      const batchTs = Date.now();
+
+      for (let i = 0; i < paintCount; i++) {
+        const p = remainingPixels[i];
+        setBoardPixel(p.x, p.y, p.hex, userProfile.name, batchTs);
+        savePixelToIndexedDB(`${p.x},${p.y}`, p.hex, userProfile.name, batchTs);
+        savePixelToFirebase(p.x, p.y, p.hex, userProfile.name, batchTs);
+        paintedBatch.push({ x: p.x, y: p.y, color: p.hex, user: userProfile.name, uid: firebaseUid || userProfile.id, time: batchTs });
+      }
+
+      consumePixelsAndGainXP(paintCount);
+      broadcastPixels(paintedBatch);
+      audio.playPaintSound();
+      updateActiveProjectUI();
+      renderCanvas();
+
+      const leftAfter = remainingPixels.length - paintCount;
+      if (leftAfter > 0) {
+        showToast(`${paintCount} piksel boyandı! Kalan ${leftAfter} piksel için hakkın dolunca tekrar Boya'ya bas.`, "info");
+      } else {
+        showToast(`Harika! ${proj.name} projesi %100 tamamlandı!`, "success");
+      }
+    }
+
+    // ==================== KANVAS ÇİZİMİ, GÖKYÜZÜ & OSMANLI NAKIŞ ÇERÇEVE ====================
+    function setBoardPixel(x, y, hex, user = null, time = null) {
+      if (x < 0 || x >= CANVAS_SIZE || y < 0 || y >= CANVAS_SIZE) return;
+      const key = `${x},${y}`;
+      modifiedPixels.set(key, hex);
+      if (user || time) {
+        pixelMetaMap.set(key, {
+          user: user || (pixelMetaMap.get(key)?.user) || "Oyuncu",
+          time: time || (pixelMetaMap.get(key)?.time) || Date.now(),
+          color: hex
+        });
+      }
+      boardCtx.fillStyle = hex;
+      boardCtx.fillRect(x, y, 1, 1);
+      document.getElementById('totalPaintedDisplay').innerText = `${modifiedPixels.size.toLocaleString('tr-TR')} / 360.000 px`;
+    }
+
+    function drawRealTimeSky(w, h) {
+      const now = new Date();
+      const hourFloat = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+
+      let topRGB, botRGB, sunAlpha = 0, moonAlpha = 0, starAlpha = 0;
+
+      if (hourFloat >= 7.5 && hourFloat < 16.5) {
+        topRGB = [56, 189, 248];
+        botRGB = [186, 230, 253];
+        sunAlpha = 1;
+      } else if (hourFloat >= 5.5 && hourFloat < 7.5) {
+        const t = (hourFloat - 5.5) / 2;
+        topRGB = [
+          Math.round(15 + (56 - 15) * t),
+          Math.round(23 + (189 - 23) * t),
+          Math.round(66 + (248 - 66) * t)
+        ];
+        botRGB = [
+          Math.round(251 + (186 - 251) * t),
+          Math.round(146 + (230 - 146) * t),
+          Math.round(60 + (253 - 60) * t)
+        ];
+        sunAlpha = t;
+        starAlpha = Math.max(0, 1 - t * 1.4);
+      } else if (hourFloat >= 16.5 && hourFloat < 19.5) {
+        const t = (hourFloat - 16.5) / 3;
+        if (t < 0.5) {
+          const k = t * 2;
+          topRGB = [
+            Math.round(56 + (79 - 56) * k),
+            Math.round(189 + (70 - 189) * k),
+            Math.round(248 + (229 - 248) * k)
+          ];
+          botRGB = [
+            Math.round(186 + (249 - 186) * k),
+            Math.round(230 + (115 - 230) * k),
+            Math.round(253 + (22 - 253) * k)
+          ];
+          sunAlpha = 1 - k * 0.4;
+        } else {
+          const k = (t - 0.5) * 2;
+          topRGB = [
+            Math.round(79 + (6 - 79) * k),
+            Math.round(70 + (10 - 70) * k),
+            Math.round(229 + (28 - 229) * k)
+          ];
+          botRGB = [
+            Math.round(249 + (17 - 249) * k),
+            Math.round(115 + (24 - 115) * k),
+            Math.round(22 + (54 - 22) * k)
+          ];
+          sunAlpha = Math.max(0, 0.6 * (1 - k));
+          moonAlpha = k;
+          starAlpha = k;
+        }
+      } else {
+        topRGB = [5, 8, 22];
+        botRGB = [15, 23, 48];
+        moonAlpha = 1;
+        starAlpha = 1;
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0, `rgb(${topRGB[0]}, ${topRGB[1]}, ${topRGB[2]})`);
+      skyGrad.addColorStop(1, `rgb(${botRGB[0]}, ${botRGB[1]}, ${botRGB[2]})`);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (starAlpha > 0.02) {
+        const tick = Date.now() * 0.0025;
+        ctx.save();
+        SKY_STARS.forEach(s => {
+          const twinkle = 0.45 + 0.55 * Math.sin(tick + s.phase);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(starAlpha * twinkle).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.rx * w, s.ry * h * 0.85, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const isMeteorNight = (now.getDate() % 2 === 1) || (now.getHours() % 3 === 0);
+        if (isMeteorNight && shootingStars.length < 2 && Math.random() < 0.008) {
+          shootingStars.push({
+            x: Math.random() * w * 0.85,
+            y: Math.random() * h * 0.35,
+            vx: 6 + Math.random() * 5,
+            vy: 3 + Math.random() * 2.5,
+            life: 1.0
+          });
+        }
+
+        shootingStars.forEach(m => {
+          const tailGrad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 14, m.y - m.vy * 14);
+          tailGrad.addColorStop(0, `rgba(255, 255, 255, ${m.life * starAlpha})`);
+          tailGrad.addColorStop(0.4, `rgba(125, 211, 252, ${m.life * 0.6 * starAlpha})`);
+          tailGrad.addColorStop(1, "rgba(125, 211, 252, 0)");
+          ctx.strokeStyle = tailGrad;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x - m.vx * 14, m.y - m.vy * 14);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${m.life * starAlpha})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          m.x += m.vx;
+          m.y += m.vy;
+          m.life -= 0.018;
+        });
+        shootingStars = shootingStars.filter(m => m.life > 0 && m.x < w + 100 && m.y < h + 100);
+        ctx.restore();
+      }
+
+      if (sunAlpha > 0.02) {
+        const dayProgress = Math.max(0, Math.min(1, (hourFloat - 6) / 13));
+        const sunX = w * (0.1 + dayProgress * 0.8);
+        const sunY = h * (0.42 - Math.sin(dayProgress * Math.PI) * 0.32);
+
+        ctx.save();
+        const glow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 72);
+        glow.addColorStop(0, `rgba(254, 240, 138, ${0.95 * sunAlpha})`);
+        glow.addColorStop(0.35, `rgba(253, 224, 71, ${0.45 * sunAlpha})`);
+        glow.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 72, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(254, 249, 195, ${sunAlpha})`;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        const drift = (Date.now() * 0.008) % (w + 260);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * sunAlpha})`;
+        [0, 1, 2].forEach(idx => {
+          const cx = ((drift + idx * (w * 0.38)) % (w + 220)) - 110;
+          const cy = h * (0.14 + idx * 0.11);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 20, cy - 6, 26, 0, Math.PI * 2);
+          ctx.arc(cx + 44, cy, 20, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      if (moonAlpha > 0.02) {
+        const nightHour = hourFloat >= 19 ? (hourFloat - 19) : (hourFloat + 5);
+        const nightProgress = Math.max(0, Math.min(1, nightHour / 11));
+        const moonX = w * (0.14 + nightProgress * 0.72);
+        const moonY = h * (0.38 - Math.sin(nightProgress * Math.PI) * 0.28);
+
+        ctx.save();
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 64);
+        moonGlow.addColorStop(0, `rgba(226, 232, 240, ${0.45 * moonAlpha})`);
+        moonGlow.addColorStop(1, "rgba(226, 232, 240, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 64, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(241, 245, 249, ${moonAlpha})`;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(${topRGB[0]}, ${topRGB[1]}, ${topRGB[2]}, ${moonAlpha * 0.92})`;
+        ctx.beginPath();
+        ctx.arc(moonX + 7, moonY - 5, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawOttomanEmbroideryFrame(rx, ry, rw, rh) {
+      const frameThickness = Math.max(18, Math.min(34, Math.round(22 * Math.sqrt(zoomLevel))));
+      const outerX = rx - frameThickness;
+      const outerY = ry - frameThickness;
+      const outerW = rw + frameThickness * 2;
+      const outerH = rh + frameThickness * 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+
+      ctx.beginPath();
+      ctx.rect(outerX, outerY, outerW, outerH);
+      ctx.rect(rx, ry, rw, rh);
+      ctx.fillStyle = "#2b140d";
+      ctx.fill("evenodd");
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      const innerPad = Math.max(4, frameThickness * 0.22);
+      ctx.beginPath();
+      ctx.rect(rx - innerPad, ry - innerPad, rw + innerPad * 2, rh + innerPad * 2);
+      ctx.rect(rx, ry, rw, rh);
+      ctx.fillStyle = "#5c1624";
+      ctx.fill("evenodd");
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(outerX + 1, outerY + 1, outerW - 2, outerH - 2);
+
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rx - 1, ry - 1, rw + 2, rh + 2);
+
+      ctx.save();
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 4]);
+      const stitchInset = frameThickness * 0.25;
+      ctx.strokeRect(
+        outerX + stitchInset,
+        outerY + stitchInset,
+        outerW - stitchInset * 2,
+        outerH - stitchInset * 2
+      );
+      ctx.restore();
+
+      const step = Math.max(22, frameThickness * 1.15);
+      const midOffset = frameThickness * 0.54;
+
+      function drawMotif(mx, my, angle) {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+        const s = frameThickness * 0.24;
+
+        ctx.fillStyle = "#0ea5e9";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.quadraticCurveTo(s * 0.85, 0, 0, s);
+        ctx.quadraticCurveTo(-s * 0.85, 0, 0, -s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(-s * 0.95, 0, s * 0.42, -Math.PI * 0.4, Math.PI * 0.4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(s * 0.95, 0, s * 0.42, Math.PI * 0.6, Math.PI * 1.4);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1.2, s * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let x = rx + step * 0.5; x <= rx + rw - step * 0.5; x += step) {
+        drawMotif(x, ry - midOffset, 0);
+        drawMotif(x, ry + rh + midOffset, Math.PI);
+      }
+      for (let y = ry + step * 0.5; y <= ry + rh - step * 0.5; y += step) {
+        drawMotif(rx - midOffset, y, -Math.PI / 2);
+        drawMotif(rx + rw + midOffset, y, Math.PI / 2);
+      }
+
+      const corners = [
+        [rx - midOffset, ry - midOffset],
+        [rx + rw + midOffset, ry - midOffset],
+        [rx - midOffset, ry + rh + midOffset],
+        [rx + rw + midOffset, ry + rh + midOffset]
+      ];
+      corners.forEach(([cx, cy]) => {
+        const r = frameThickness * 0.36;
+        ctx.fillStyle = "#991b1b";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? r * 0.72 : r * 0.32;
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy + Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawSmartCursor() {
+      if (hoverPixel && hoverPixel.x >= 0 && hoverPixel.x < CANVAS_SIZE && hoverPixel.y >= 0 && hoverPixel.y < CANVAS_SIZE) {
+        const { primary, secondary } = getContrastColorsAt(hoverPixel.x, hoverPixel.y);
+        const pxScreenX = Math.floor(viewX + hoverPixel.x * zoomLevel);
+        const pxScreenY = Math.floor(viewY + hoverPixel.y * zoomLevel);
+        const cellSize = Math.max(2, Math.ceil(zoomLevel));
+
+        ctx.save();
+        ctx.strokeStyle = secondary;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(pxScreenX - 1, pxScreenY - 1, cellSize + 2, cellSize + 2);
+
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(pxScreenX, pxScreenY, cellSize, cellSize);
+
+        if (pointerScreenPos.inside) {
+          const cx = pointerScreenPos.x;
+          const cy = pointerScreenPos.y;
+          const arm = 9;
+          const gap = 3;
+
+          ctx.strokeStyle = secondary;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - arm, cy); ctx.lineTo(cx - gap, cy);
+          ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + arm, cy);
+          ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy - gap);
+          ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + arm);
+          ctx.stroke();
+
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cx - arm, cy); ctx.lineTo(cx - gap, cy);
+          ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + arm, cy);
+          ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy - gap);
+          ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + arm);
+          ctx.stroke();
+
+          ctx.fillStyle = selectedColor;
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx + 9, cy + 9, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (pointerScreenPos.inside) {
+        const cx = pointerScreenPos.x;
+        const cy = pointerScreenPos.y;
+        ctx.save();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+        ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+        ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     function updateCanvasDimensions() {
-      const nw = viewport.clientWidth, nh = viewport.clientHeight;
+      const nw = viewport.clientWidth;
+      const nh = viewport.clientHeight;
       if (canvas.width !== nw || canvas.height !== nh) {
-        canvas.width = nw; canvas.height = nh; renderCanvas();
+        canvas.width = nw;
+        canvas.height = nh;
+        renderCanvas();
       }
     }
 
     function renderCanvas() {
       ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
+      drawRealTimeSky(canvas.width, canvas.height);
 
-      const renderW = Math.floor(WORLD_WIDTH * zoomLevel);
-      const renderH = Math.floor(WORLD_HEIGHT * zoomLevel);
-      ctx.drawImage(offscreenCanvas, Math.floor(viewX), Math.floor(viewY), renderW, renderH);
+      const renderW = Math.floor(CANVAS_SIZE * zoomLevel);
+      const renderH = Math.floor(CANVAS_SIZE * zoomLevel);
+      const rx = Math.floor(viewX);
+      const ry = Math.floor(viewY);
 
-      const pixelSize = Math.max(1, Math.ceil(zoomLevel));
-      modifiedPixels.forEach((color, key) => {
-        const commaIdx = key.indexOf(',');
-        const x = parseInt(key.substring(0, commaIdx), 10);
-        const y = parseInt(key.substring(commaIdx + 1), 10);
-        const screenX = Math.floor(viewX + x * zoomLevel);
-        const screenY = Math.floor(viewY + y * zoomLevel);
-        if (screenX + zoomLevel >= 0 && screenX <= canvas.width && screenY + zoomLevel >= 0 && screenY <= canvas.height) {
-          ctx.fillStyle = color;
-          ctx.fillRect(screenX, screenY, pixelSize, pixelSize);
-        }
-      });
+      drawOttomanEmbroideryFrame(rx, ry, renderW, renderH);
+      ctx.drawImage(boardCanvas, rx, ry, renderW, renderH);
 
-      if (showGrid && zoomLevel >= 3) {
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      if (showGrid && zoomLevel >= 4) {
+        ctx.strokeStyle = zoomLevel >= 10 ? "rgba(15, 23, 42, 0.22)" : "rgba(15, 23, 42, 0.12)";
         ctx.lineWidth = 1;
         const startX = Math.max(0, Math.floor(-viewX / zoomLevel));
-        const endX = Math.min(WORLD_WIDTH, Math.ceil((canvas.width - viewX) / zoomLevel));
+        const endX = Math.min(CANVAS_SIZE, Math.ceil((canvas.width - viewX) / zoomLevel));
         const startY = Math.max(0, Math.floor(-viewY / zoomLevel));
-        const endY = Math.min(WORLD_HEIGHT, Math.ceil((canvas.height - viewY) / zoomLevel));
+        const endY = Math.min(CANVAS_SIZE, Math.ceil((canvas.height - viewY) / zoomLevel));
+
+        ctx.beginPath();
         for (let x = startX; x <= endX; x++) {
           const gx = Math.floor(viewX + x * zoomLevel) + 0.5;
-          ctx.beginPath(); ctx.moveTo(gx, Math.max(0, viewY));
-          ctx.lineTo(gx, Math.min(canvas.height, viewY + WORLD_HEIGHT * zoomLevel)); ctx.stroke();
+          ctx.moveTo(gx, Math.max(0, viewY));
+          ctx.lineTo(gx, Math.min(canvas.height, viewY + renderH));
         }
         for (let y = startY; y <= endY; y++) {
           const gy = Math.floor(viewY + y * zoomLevel) + 0.5;
-          ctx.beginPath(); ctx.moveTo(Math.max(0, viewX), gy);
-          ctx.lineTo(Math.min(canvas.width, viewX + WORLD_WIDTH * zoomLevel), gy); ctx.stroke();
+          ctx.moveTo(Math.max(0, viewX), gy);
+          ctx.lineTo(Math.min(canvas.width, viewX + renderW), gy);
         }
+        ctx.stroke();
       }
-      ctx.restore();
+
+      const activeProj = getActiveProject();
+      if (activeProj && activeProj.selection) {
+        const sel = activeProj.selection;
+        const sx = Math.floor(viewX + sel.x * zoomLevel);
+        const sy = Math.floor(viewY + sel.y * zoomLevel);
+        const sw = Math.floor(sel.w * zoomLevel);
+        const sh = Math.floor(sel.h * zoomLevel);
+
+        const previewCanvas = projectPreviewCache.get(activeProj.id);
+        if (previewCanvas) {
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(previewCanvas, sx, sy, sw, sh);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "rgba(59, 130, 246, 0.24)";
+        ctx.fillRect(sx, sy, sw, sh);
+
+        ctx.save();
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.restore();
+      }
+
+      drawSmartCursor();
     }
 
     function getPixelCoordsAt(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      const canvasX = clientX - rect.left, canvasY = clientY - rect.top;
-      const px = Math.floor((canvasX - viewX) / zoomLevel);
-      const py = Math.floor((canvasY - viewY) / zoomLevel);
-      if (px >= 0 && px < WORLD_WIDTH && py >= 0 && py < WORLD_HEIGHT) return { x: px, y: py };
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+      const px = Math.floor((cx - viewX) / zoomLevel);
+      const py = Math.floor((cy - viewY) / zoomLevel);
+      if (px >= 0 && px < CANVAS_SIZE && py >= 0 && py < CANVAS_SIZE) {
+        return { x: px, y: py };
+      }
       return null;
     }
 
-    function paintPixelAt(startX, startY) {
-      const paintedList = [];
-      const half = Math.floor(brushSize / 2);
-      for (let dy = -half; dy < brushSize - half; dy++) {
-        for (let dx = -half; dx < brushSize - half; dx++) {
-          const px = startX + dx, py = startY + dy;
-          if (px >= 0 && px < WORLD_WIDTH && py >= 0 && py < WORLD_HEIGHT) {
-            const idx = py * WORLD_WIDTH + px;
-            if (paintableMask[idx] === 0) continue;
-            const key = `${px},${py}`;
-            if (modifiedPixels.get(key) !== selectedColor) {
-              modifiedPixels.set(key, selectedColor);
-              paintedList.push({ x: px, y: py, color: selectedColor });
-            }
-          }
-        }
+    function paintSinglePixel(px, py) {
+      if (!userProfile || !userProfile.registered) {
+        showToast("Piksel atmak için sol üstten Kayıt Olmalısın!", "warn", true);
+        return;
       }
-      if (paintedList.length > 0) {
-        audio.playPaintSound();
-        renderCanvas();
-        paintedList.forEach(p => {
-          const key = `${p.x},${p.y}`;
-          savePixelToIndexedDB(key, p.color, username);
-          savePixelToCloud(p.x, p.y, p.color, username);
-        });
-        broadcastPixels(paintedList);
+
+      recalculateRegen();
+      if (userProfile.currentPixels <= 0) {
+        showToast("Piksel hakkın bitti! Her 1 dakikada +1 hak yenilenir.", "warn", true);
+        return;
       }
+
+      const key = `${px},${py}`;
+      if (modifiedPixels.get(key) === selectedColor) return;
+
+      const nowTs = Date.now();
+      setBoardPixel(px, py, selectedColor, userProfile.name, nowTs);
+      consumePixelsAndGainXP(1);
+      audio.playPaintSound();
+      updateActiveProjectUI();
+      renderCanvas();
+
+      const item = { x: px, y: py, color: selectedColor, user: userProfile.name, uid: firebaseUid || userProfile.id, time: nowTs };
+      savePixelToIndexedDB(key, selectedColor, userProfile.name, nowTs);
+      savePixelToFirebase(px, py, selectedColor, userProfile.name, nowTs);
+      broadcastPixels([item]);
     }
 
-    // === Merkezi yayın fonksiyonu (MQTT + BroadcastChannel + localStorage) ===
-    function broadcastPixels(paintedList) {
-      const payload = paintedList.map(p => ({ x: p.x, y: p.y, color: p.color, user: username }));
-      // 1) MQTT
-      if (mqttClient && mqttClient.isConnected()) {
-        payload.forEach(p => {
-          try {
-            const msg = new Paho.MQTT.Message(JSON.stringify(p));
-            msg.destinationName = MQTT_TOPIC_PIXEL;
-            mqttClient.send(msg);
-          } catch(e) {}
-        });
-      }
-      // 2) BroadcastChannel (aynı tarayıcı, farklı sekmeler)
-      if (localChannel) {
-        try { localChannel.postMessage({ type: 'pixels', items: payload }); } catch(e) {}
-      }
-      // 3) localStorage event (farklı pencereler/tarayıcılar aynı cihazda)
-      try {
-        localStorage.setItem(LS_PIXEL_KEY, JSON.stringify({ items: payload, ts: Date.now() }));
-      } catch(e) {}
-    }
-
-    function applyRemotePixels(items) {
-      let changed = false;
-      items.forEach(p => {
-        if (typeof p.x !== 'number' || typeof p.y !== 'number' || !p.color) return;
-        if (p.x < 0 || p.x >= WORLD_WIDTH || p.y < 0 || p.y >= WORLD_HEIGHT) return;
-        const key = `${p.x},${p.y}`;
-        if (modifiedPixels.get(key) !== p.color) {
-          modifiedPixels.set(key, p.color);
-          savePixelToIndexedDB(key, p.color, p.user || 'Anon');
-          changed = true;
-        }
-      });
-      if (changed) renderCanvas();
-    }
-
-    function setBrushSize(size) {
-      brushSize = size;
-      [1, 2, 3].forEach(s => {
-        const btn = document.getElementById(`brushBtn${s}`);
-        if (btn) {
-          btn.className = s === size
-            ? "w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold border border-blue-400"
-            : "w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 hover:bg-slate-700";
-        }
-      });
-    }
-
+    // ==================== ZOOM & ETKİLEŞİMLER ====================
     function applyZoom(factor, cx, cy) {
       const oldZoom = zoomLevel;
-      zoomLevel = Math.max(0.3, Math.min(48, zoomLevel * factor));
-      if (cx === undefined || cy === undefined) { cx = viewport.clientWidth / 2; cy = viewport.clientHeight / 2; }
+      zoomLevel = Math.max(0.45, Math.min(36, zoomLevel * factor));
+      if (cx === undefined || cy === undefined) {
+        cx = viewport.clientWidth / 2;
+        cy = viewport.clientHeight / 2;
+      }
       viewX = cx - (cx - viewX) * (zoomLevel / oldZoom);
       viewY = cy - (cy - viewY) * (zoomLevel / oldZoom);
       renderCanvas();
     }
+
     function zoomInButton() { applyZoom(1.35); }
     function zoomOutButton() { applyZoom(1 / 1.35); }
 
     function resetView() {
-      zoomLevel = Math.min(viewport.clientWidth / WORLD_WIDTH, viewport.clientHeight / WORLD_HEIGHT) * 0.95;
-      if (zoomLevel < 0.2) zoomLevel = 0.8;
-      viewX = (viewport.clientWidth - WORLD_WIDTH * zoomLevel) / 2;
-      viewY = (viewport.clientHeight - WORLD_HEIGHT * zoomLevel) / 2;
+      const fit = Math.min(viewport.clientWidth / CANVAS_SIZE, viewport.clientHeight / CANVAS_SIZE) * 0.85;
+      zoomLevel = Math.max(0.45, Math.min(3, fit));
+      viewX = (viewport.clientWidth - CANVAS_SIZE * zoomLevel) / 2;
+      viewY = (viewport.clientHeight - CANVAS_SIZE * zoomLevel) / 2;
       renderCanvas();
     }
 
     function setupInteractions() {
       viewport.addEventListener('mousedown', (e) => {
-        isMouseDown = true; isDragging = false;
-        dragStartX = e.clientX; dragStartY = e.clientY;
-        dragStartViewX = viewX; dragStartViewY = viewY;
-      });
-      window.addEventListener('mousemove', (e) => {
+        hidePixelInspectTooltip();
+        clearTimeout(hoverInspectTimer);
+        if (e.target !== canvas) return;
         const coords = getPixelCoordsAt(e.clientX, e.clientY);
-        if (coords) document.getElementById('coordDisplay').innerText = `X: ${coords.x}, Y: ${coords.y}`;
-        if (!isMouseDown) return;
-        const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+
+        if (isSelectingArea && e.button === 0) {
+          if (!coords) return;
+          const proj = getActiveProject();
+          areaDragStart = coords;
+          proj.selection = { x: coords.x, y: coords.y, w: 1, h: 1 };
+          proj.pixels = [];
+          projectPreviewCache.delete(proj.id);
+          renderCanvas();
+          return;
+        }
+
+        isMouseDown = true;
+        isDragging = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragStartViewX = viewX;
+        dragStartViewY = viewY;
+      });
+
+      viewport.addEventListener('mouseleave', () => {
+        pointerScreenPos.inside = false;
+        hoverPixel = null;
+        clearTimeout(hoverInspectTimer);
+        hidePixelInspectTooltip();
+        renderCanvas();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const insideCanvas = (
+          e.clientX >= rect.left && e.clientX <= rect.right &&
+          e.clientY >= rect.top && e.clientY <= rect.bottom
+        );
+        pointerScreenPos = {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          inside: insideCanvas
+        };
+
+        const coords = getPixelCoordsAt(e.clientX, e.clientY);
+        const prevKey = hoverPixel ? `${hoverPixel.x},${hoverPixel.y}` : "";
+        const nextKey = coords ? `${coords.x},${coords.y}` : "";
+        hoverPixel = coords;
+
+        if (coords) {
+          document.getElementById('coordDisplay').innerText = `X: ${coords.x}, Y: ${coords.y}`;
+        }
+
+        if (!isMouseDown && !isSelectingArea && insideCanvas) {
+          if (prevKey !== nextKey) {
+            scheduleHoverInspect(coords, e.clientX, e.clientY);
+          }
+        } else {
+          clearTimeout(hoverInspectTimer);
+        }
+
+        if (isSelectingArea && areaDragStart && coords) {
+          const proj = getActiveProject();
+          const minX = Math.min(areaDragStart.x, coords.x);
+          const minY = Math.min(areaDragStart.y, coords.y);
+          const maxX = Math.max(areaDragStart.x, coords.x);
+          const maxY = Math.max(areaDragStart.y, coords.y);
+          proj.selection = {
+            x: minX,
+            y: minY,
+            w: maxX - minX + 1,
+            h: maxY - minY + 1
+          };
+          document.getElementById('projectAreaBadge').innerText = `${proj.selection.w}×${proj.selection.h} (${proj.selection.w * proj.selection.h} px)`;
+          renderCanvas();
+          return;
+        }
+
+        if (!isMouseDown) {
+          if (insideCanvas) renderCanvas();
+          return;
+        }
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
         if (Math.hypot(dx, dy) > 4) {
           isDragging = true;
-          viewport.style.cursor = "grabbing";
-          viewX = dragStartViewX + dx; viewY = dragStartViewY + dy;
+          viewX = dragStartViewX + dx;
+          viewY = dragStartViewY + dy;
           renderCanvas();
         }
       });
+
       window.addEventListener('mouseup', (e) => {
-        if (isMouseDown && !isDragging && e.button === 0) {
-          const coords = getPixelCoordsAt(e.clientX, e.clientY);
-          if (coords) paintPixelAt(coords.x, coords.y);
+        if (isSelectingArea && areaDragStart) {
+          const proj = getActiveProject();
+          isSelectingArea = false;
+          areaDragStart = null;
+          document.getElementById('selectionModeBanner').classList.add('hidden');
+          saveProjects();
+          renderProjectTabs();
+          updateActiveProjectUI();
+          showToast(`Alan seçildi (${proj.selection.w}×${proj.selection.h}). Şimdi fotoğraf yükleyebilirsin!`, "success");
+          return;
         }
-        isMouseDown = false; isDragging = false;
-        viewport.style.cursor = "crosshair";
+
+        if (isMouseDown && !isDragging && e.button === 0 && e.target === canvas) {
+          const coords = getPixelCoordsAt(e.clientX, e.clientY);
+          if (coords) paintSinglePixel(coords.x, coords.y);
+        }
+        isMouseDown = false;
+        isDragging = false;
       });
-      viewport.addEventListener('contextmenu', (e) => e.preventDefault());
+
       viewport.addEventListener('wheel', (e) => {
         e.preventDefault();
+        hidePixelInspectTooltip();
         const rect = canvas.getBoundingClientRect();
-        const factor = e.deltaY < 0 ? 1.2 : 0.833;
+        const factor = e.deltaY < 0 ? 1.22 : 0.82;
         applyZoom(factor, e.clientX - rect.left, e.clientY - rect.top);
       }, { passive: false });
+
       viewport.addEventListener('touchstart', (e) => {
+        hidePixelInspectTooltip();
+        clearTimeout(touchHoldTimer);
+        if (e.target !== canvas) return;
         if (e.touches.length === 1) {
-          isMouseDown = true; isDragging = false;
-          dragStartX = e.touches[0].clientX; dragStartY = e.touches[0].clientY;
-          dragStartViewX = viewX; dragStartViewY = viewY;
+          const touch = e.touches[0];
+          const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
+          hoverPixel = coords;
+          if (isSelectingArea && coords) {
+            const proj = getActiveProject();
+            areaDragStart = coords;
+            proj.selection = { x: coords.x, y: coords.y, w: 1, h: 1 };
+            proj.pixels = [];
+            projectPreviewCache.delete(proj.id);
+            renderCanvas();
+            return;
+          }
+          isMouseDown = true;
+          isDragging = false;
+          dragStartX = touch.clientX;
+          dragStartY = touch.clientY;
+          dragStartViewX = viewX;
+          dragStartViewY = viewY;
+
+          if (coords) {
+            touchHoldTimer = setTimeout(() => {
+              if (!isDragging && isMouseDown) {
+                isDragging = true;
+                showPixelInspectTooltip(coords.x, coords.y, touch.clientX, touch.clientY);
+              }
+            }, 3000);
+          }
         } else if (e.touches.length === 2) {
           isMouseDown = false;
-          touchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          clearTimeout(touchHoldTimer);
+          touchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
         }
       }, { passive: false });
+
       viewport.addEventListener('touchmove', (e) => {
         e.preventDefault();
-        if (e.touches.length === 1 && isMouseDown) {
+        if (e.touches.length === 1) {
           const touch = e.touches[0];
-          const dx = touch.clientX - dragStartX, dy = touch.clientY - dragStartY;
-          if (Math.hypot(dx, dy) > 4) { isDragging = true; viewX = dragStartViewX + dx; viewY = dragStartViewY + dy; renderCanvas(); }
+          if (isSelectingArea && areaDragStart) {
+            const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
+            if (coords) {
+              const proj = getActiveProject();
+              const minX = Math.min(areaDragStart.x, coords.x);
+              const minY = Math.min(areaDragStart.y, coords.y);
+              const maxX = Math.max(areaDragStart.x, coords.x);
+              const maxY = Math.max(areaDragStart.y, coords.y);
+              proj.selection = { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+              document.getElementById('projectAreaBadge').innerText = `${proj.selection.w}×${proj.selection.h}`;
+              renderCanvas();
+            }
+            return;
+          }
+          if (isMouseDown) {
+            const dx = touch.clientX - dragStartX;
+            const dy = touch.clientY - dragStartY;
+            if (Math.hypot(dx, dy) > 6) {
+              isDragging = true;
+              clearTimeout(touchHoldTimer);
+              viewX = dragStartViewX + dx;
+              viewY = dragStartViewY + dy;
+              renderCanvas();
+            }
+          }
         } else if (e.touches.length === 2) {
-          const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          clearTimeout(touchHoldTimer);
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
           if (touchStartDist > 0) {
             const factor = dist / touchStartDist;
             const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
@@ -539,37 +1914,86 @@
           }
         }
       }, { passive: false });
+
       viewport.addEventListener('touchend', (e) => {
+        clearTimeout(touchHoldTimer);
+        if (isSelectingArea && areaDragStart) {
+          isSelectingArea = false;
+          areaDragStart = null;
+          document.getElementById('selectionModeBanner').classList.add('hidden');
+          document.getElementById('projectPanel').classList.remove('hidden');
+          saveProjects();
+          renderProjectTabs();
+          updateActiveProjectUI();
+          return;
+        }
         if (isMouseDown && !isDragging) {
           const touch = e.changedTouches[0];
           if (touch) {
             const coords = getPixelCoordsAt(touch.clientX, touch.clientY);
-            if (coords) paintPixelAt(coords.x, coords.y);
+            if (coords) paintSinglePixel(coords.x, coords.y);
           }
         }
-        isMouseDown = false; isDragging = false;
+        isMouseDown = false;
+        isDragging = false;
       });
-      window.addEventListener('resize', () => updateCanvasDimensions());
+
+      window.addEventListener('resize', updateCanvasDimensions);
     }
 
+    // ==================== CANLI SENKRONİZASYON (FIREBASE RTDB + MQTT + INDEXEDDB) ====================
     let mqttClient = null;
     let localChannel = null;
-    let cloudDb = null;
-    let cloudAuth = null;
-    let cloudUser = null;
     let localDb = null;
-    let currentBrokerIndex = 0;
+
+    function applyRemotePixels(items) {
+      let changed = false;
+      items.forEach(p => {
+        if (typeof p.x !== 'number' || typeof p.y !== 'number' || !p.color) return;
+        if (p.x < 0 || p.x >= CANVAS_SIZE || p.y < 0 || p.y >= CANVAS_SIZE) return;
+        const key = `${p.x},${p.y}`;
+        const pUser = p.user || p.n || 'Anon';
+        const pTime = p.time || p.t || Date.now();
+        if (modifiedPixels.get(key) !== p.color) {
+          setBoardPixel(p.x, p.y, p.color, pUser, pTime);
+          savePixelToIndexedDB(key, p.color, pUser, pTime);
+          changed = true;
+        } else if (!pixelMetaMap.has(key) && (p.user || p.n)) {
+          pixelMetaMap.set(key, { user: pUser, time: pTime, color: p.color });
+        }
+      });
+      if (changed) {
+        updateActiveProjectUI();
+        renderCanvas();
+      }
+    }
+
+    function broadcastPixels(items) {
+      if (mqttClient && mqttClient.isConnected()) {
+        items.forEach(p => {
+          try {
+            const msg = new Paho.MQTT.Message(JSON.stringify(p));
+            msg.destinationName = MQTT_TOPIC_PIXEL;
+            mqttClient.send(msg);
+          } catch (e) {}
+        });
+      }
+      if (localChannel) {
+        try { localChannel.postMessage({ type: 'pixels', items }); } catch (e) {}
+      }
+    }
 
     function initIndexedDB() {
       return new Promise((resolve) => {
-        const request = indexedDB.open('MSZPixelDB', 1);
-        request.onupgradeneeded = (e) => {
+        const req = indexedDB.open('PixelArt600DB', 1);
+        req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains('pixels')) db.createObjectStore('pixels', { keyPath: 'key' });
-          if (!db.objectStoreNames.contains('chat')) db.createObjectStore('chat', { keyPath: 'id', autoIncrement: true });
+          if (!db.objectStoreNames.contains('pixels')) {
+            db.createObjectStore('pixels', { keyPath: 'key' });
+          }
         };
-        request.onsuccess = (e) => { localDb = e.target.result; resolve(localDb); };
-        request.onerror = () => resolve(null);
+        req.onsuccess = (e) => { localDb = e.target.result; resolve(localDb); };
+        req.onerror = () => resolve(null);
       });
     }
 
@@ -580,8 +2004,11 @@
           const tx = localDb.transaction('pixels', 'readonly');
           const req = tx.objectStore('pixels').getAll();
           req.onsuccess = () => {
-            if (req.result && req.result.length > 0) {
-              req.result.forEach(item => modifiedPixels.set(item.key, item.color));
+            if (req.result) {
+              req.result.forEach(item => {
+                const [x, y] = item.key.split(',').map(Number);
+                setBoardPixel(x, y, item.color, item.user || "Oyuncu", item.time || Date.now());
+              });
               renderCanvas();
             }
             resolve();
@@ -591,242 +2018,188 @@
       });
     }
 
-    function savePixelToIndexedDB(key, color, user) {
+    function savePixelToIndexedDB(key, color, user, time = Date.now()) {
       if (!localDb) return;
       try {
         const tx = localDb.transaction('pixels', 'readwrite');
-        tx.objectStore('pixels').put({ key, color, user: user || 'Anon', time: Date.now() });
-      } catch(e) {}
+        tx.objectStore('pixels').put({ key, color, user, time });
+      } catch (e) {}
     }
 
-    async function loadChatFromIndexedDB() {
-      if (!localDb) return;
-      return new Promise((resolve) => {
-        try {
-          const tx = localDb.transaction('chat', 'readonly');
-          const req = tx.objectStore('chat').getAll();
-          req.onsuccess = () => {
-            if (req.result && req.result.length > 0) {
-              req.result.slice(-50).forEach(item => {
-                appendChatMessage(item.user, item.text, item.user === username, false, true);
-              });
-            }
-            resolve();
-          };
-          req.onerror = () => resolve();
-        } catch (e) { resolve(); }
-      });
-    }
-
-    function saveChatToIndexedDB(user, text) {
-      if (!localDb) return;
-      try {
-        const tx = localDb.transaction('chat', 'readwrite');
-        tx.objectStore('chat').add({ user, text, time: Date.now() });
-      } catch(e) {}
-    }
-
-    async function initCloudStorage() {
+    async function initFirebaseRealtime() {
       await initIndexedDB();
       await loadPixelsFromIndexedDB();
-      await loadChatFromIndexedDB();
 
-      if (typeof window.FirebaseModules === 'undefined') {
-        setTimeout(initCloudStorage, 300);
+      if (typeof window.FB === 'undefined') {
+        setTimeout(initFirebaseRealtime, 300);
         return;
       }
-      const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, collection, onSnapshot, doc, setDoc, getDocs } = window.FirebaseModules;
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'msz-pixel';
-      let firebaseConfig = null;
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-      }
-      if (!firebaseConfig) {
-        console.warn("MSZ Pixel: Cloud config yok, yerel + MQTT modu.");
-        return;
-      }
+
+      const { auth, db, signInAnonymously, onAuthStateChanged, ref, get, onChildAdded, onChildChanged } = window.FB;
+
       try {
-        const app = initializeApp(firebaseConfig);
-        cloudAuth = getAuth(app);
-        cloudDb = getFirestore(app);
-        let userCred;
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          userCred = await signInWithCustomToken(cloudAuth, __initial_auth_token);
-        } else {
-          userCred = await signInAnonymously(cloudAuth);
+        await signInAnonymously(auth);
+      } catch (e) {
+        console.warn("Firebase Anonim giriş uyarısı:", e);
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return;
+        firebaseUid = user.uid;
+
+        if (userProfile && userProfile.registered) {
+          saveUserProfile();
         }
-        cloudUser = userCred.user;
-        if (!cloudUser) return;
 
-        const pixelsCollection = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'pixels');
+        const pixelsRef = ref(db, 'pixels');
         try {
-          const querySnapshot = await getDocs(pixelsCollection);
-          let loadedCount = 0;
-          querySnapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (data && typeof data.x === 'number' && typeof data.y === 'number' && data.color) {
-              const key = `${data.x},${data.y}`;
-              modifiedPixels.set(key, data.color);
-              savePixelToIndexedDB(key, data.color, data.user || 'Anon');
-              loadedCount++;
-            }
-          });
-          if (loadedCount > 0) renderCanvas();
-        } catch (e) { console.warn("Cloud fetch error:", e); }
-
-        onSnapshot(pixelsCollection, (snapshot) => {
-          const items = [];
-          snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added' || change.type === 'modified') {
-              const data = change.doc.data();
-              if (data && typeof data.x === 'number' && typeof data.y === 'number' && data.color) {
-                items.push({ x: data.x, y: data.y, color: data.color, user: data.user });
+          const snap = await get(pixelsRef);
+          if (snap.exists()) {
+            const allPixels = snap.val();
+            Object.keys(allPixels).forEach(coordKey => {
+              const p = allPixels[coordKey];
+              if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
+                setBoardPixel(p.x, p.y, p.c, p.n || 'Anon', p.t || Date.now());
+                savePixelToIndexedDB(`${p.x},${p.y}`, p.c, p.n || 'Anon', p.t || Date.now());
               }
-            }
-          });
-          if (items.length > 0) applyRemotePixels(items);
-        }, (error) => console.error("Cloud pixel sync error:", error));
+            });
+            updateActiveProjectUI();
+            renderCanvas();
+          }
+        } catch (e) {
+          console.warn("Firebase piksel okuma hatası:", e);
+        }
 
-        const chatCollection = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'chat');
-        onSnapshot(chatCollection, (snapshot) => {
-          snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added') {
-              const data = change.doc.data();
-              if (data && data.user && data.text) {
-                saveChatToIndexedDB(data.user, data.text);
-                if (data.user !== username) {
-                  appendChatMessage(data.user, data.text, false, true, true);
-                }
-              }
-            }
-          });
-        }, (error) => console.error("Cloud chat sync error:", error));
+        const handlePixelSnap = (snap) => {
+          const p = snap.val();
+          if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
+            applyRemotePixels([{ x: p.x, y: p.y, color: p.c, user: p.n, time: p.t }]);
+          }
+        };
+        onChildAdded(pixelsRef, handlePixelSnap);
+        onChildChanged(pixelsRef, handlePixelSnap);
 
-      } catch (err) { console.error("MSZ Pixel: Cloud init failed:", err); }
+        const chatRef = ref(db, 'chat');
+        const seenChatIds = new Set();
+        onChildAdded(chatRef, (snap) => {
+          if (seenChatIds.has(snap.key)) return;
+          seenChatIds.add(snap.key);
+          const msg = snap.val();
+          if (msg && msg.user && msg.text) {
+            if (msg.uid === firebaseUid) return;
+            appendChatMessage(msg.user, msg.text, msg.color || "#38bdf8", msg.avatar, false);
+          }
+        });
+      });
     }
 
-    function savePixelToCloud(x, y, color, user) {
-      if (!cloudDb || !cloudUser) return;
-      const { doc, setDoc } = window.FirebaseModules;
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'msz-pixel';
-      const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'pixels', `${x}_${y}`);
-      setDoc(docRef, { x, y, color, user, updatedAt: Date.now() }).catch(() => {});
+    function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
+      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+      const { db, ref, set } = window.FB;
+      set(ref(db, `pixels/${x}_${y}`), {
+        x: x,
+        y: y,
+        c: hexColor,
+        u: firebaseUid,
+        n: userName,
+        t: time
+      }).catch(() => {});
     }
 
-    function saveChatToCloud(user, text) {
-      if (!cloudDb || !cloudUser) return;
-      const { collection, addDoc } = window.FirebaseModules;
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'msz-pixel';
-      const chatColl = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'chat');
-      addDoc(chatColl, { user, text, createdAt: Date.now() }).catch(() => {});
-    }
-
-    // === MSZ Pixel: Çoklu Broker + BroadcastChannel + localStorage ===
     function initMQTT() {
-      // BroadcastChannel
-      if ('BroadcastChannel' in window && !localChannel) {
+      if ('BroadcastChannel' in window) {
         try {
-          localChannel = new BroadcastChannel('msz_pixel_sync');
-          localChannel.onmessage = (event) => {
-            const data = event.data;
-            if (data.type === 'pixels') {
-              applyRemotePixels(data.items);
-            } else if (data.type === 'chat') {
-              if (data.user !== username) {
-                appendChatMessage(data.user, data.text, false, true, false);
-              }
-            } else if (data.type === 'hello') {
-              // yeni katılan kullanıcıya mevcut durumu bildir (opsiyonel)
+          localChannel = new BroadcastChannel('pixel_art_600_channel');
+          localChannel.onmessage = (e) => {
+            if (e.data.type === 'pixels') applyRemotePixels(e.data.items);
+            if (e.data.type === 'chat' && (!userProfile || e.data.uid !== firebaseUid)) {
+              appendChatMessage(e.data.user, e.data.text, e.data.color, e.data.avatar, false);
             }
           };
-        } catch(e) { console.warn("BroadcastChannel hatası:", e); }
+        } catch (e) {}
       }
-
-      // localStorage event fallback
-      window.addEventListener('storage', (e) => {
-        if (e.key === LS_PIXEL_KEY && e.newValue) {
-          try {
-            const data = JSON.parse(e.newValue);
-            if (data && Array.isArray(data.items)) applyRemotePixels(data.items);
-          } catch(err) {}
-        } else if (e.key === LS_CHAT_KEY && e.newValue) {
-          try {
-            const data = JSON.parse(e.newValue);
-            if (data && data.user && data.text && data.user !== username) {
-              appendChatMessage(data.user, data.text, false, true, false);
-            }
-          } catch(err) {}
-        }
-      });
-
-      connectToBroker(0);
+      connectBroker(0);
     }
 
-    function connectToBroker(index) {
-      if (index >= MQTT_BROKERS.length) {
-        document.getElementById('mqttStatus').innerText = "Yerel Mod (P2P)";
-        document.getElementById('statusIndicator').className = "inline-block w-2 h-2 rounded-full bg-emerald-500";
+    function connectBroker(idx) {
+      const dot = document.getElementById('connDot');
+      const lbl = document.getElementById('connLabel');
+      if (idx >= MQTT_BROKERS.length) {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-cyan-400";
+        lbl.innerText = "Firebase + Yerel Aktif";
         return;
       }
-      const broker = MQTT_BROKERS[index];
-      const statusEl = document.getElementById('mqttStatus');
-      const indEl = document.getElementById('statusIndicator');
-      statusEl.innerText = `${broker.host} bağlanıyor...`;
-
+      const b = MQTT_BROKERS[idx];
       try {
-        const clientId = "msz_pixel_" + Math.random().toString(16).substr(2, 8);
-        // Paho: host, port, path (veya clientId). WSS için host, port, path
-        mqttClient = new Paho.MQTT.Client(broker.host, broker.port, broker.path, clientId);
-
-        mqttClient.onConnectionLost = (resp) => {
-          statusEl.innerText = "Bağlantı koptu, yeniden deneniyor...";
-          indEl.className = "inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping";
-          setTimeout(() => connectToBroker(index), 3000);
+        const cid = "px600_" + Math.random().toString(16).slice(2, 10);
+        mqttClient = new Paho.MQTT.Client(b.host, b.port, b.path, cid);
+        mqttClient.onConnectionLost = () => {
+          dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+          lbl.innerText = "Yeniden bağlanıyor...";
+          setTimeout(() => connectBroker(idx), 3000);
         };
-
-        mqttClient.onMessageArrived = (message) => {
+        mqttClient.onMessageArrived = (m) => {
           try {
-            const data = JSON.parse(message.payloadString);
-            if (message.destinationName === MQTT_TOPIC_PIXEL) {
+            const data = JSON.parse(m.payloadString);
+            if (m.destinationName === MQTT_TOPIC_PIXEL) {
               applyRemotePixels([data]);
-            } else if (message.destinationName === MQTT_TOPIC_CHAT) {
-              if (data.user !== username) {
-                appendChatMessage(data.user, data.text, false, true, false);
+            } else if (m.destinationName === MQTT_TOPIC_CHAT) {
+              if (!firebaseUid || data.uid !== firebaseUid) {
+                appendChatMessage(data.user, data.text, data.color, data.avatar, false);
               }
             }
-          } catch(e) {}
+          } catch (e) {}
         };
-
         mqttClient.connect({
-          useSSL: broker.ssl,
-          timeout: 8,
-          keepAliveInterval: 30,
-          cleanSession: true,
+          useSSL: b.ssl,
+          timeout: 6,
           onSuccess: () => {
-            statusEl.innerText = `Canlı: ${broker.host}`;
-            indEl.className = "inline-block w-2 h-2 rounded-full bg-emerald-500";
+            dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+            lbl.innerText = "Firebase + MQTT Canlı";
             mqttClient.subscribe(MQTT_TOPIC_PIXEL);
             mqttClient.subscribe(MQTT_TOPIC_CHAT);
           },
-          onFailure: (err) => {
-            console.warn(`MSZ Pixel: ${broker.host} başarısız:`, err);
-            statusEl.innerText = "Sonraki broker deneniyor...";
-            indEl.className = "inline-block w-2 h-2 rounded-full bg-amber-500";
-            setTimeout(() => connectToBroker(index + 1), 1500);
-          }
+          onFailure: () => connectBroker(idx + 1)
         });
-      } catch (err) {
-        console.warn("MQTT init hatası:", err);
-        setTimeout(() => connectToBroker(index + 1), 1000);
+      } catch (e) {
+        connectBroker(idx + 1);
       }
+    }
+
+    // ==================== SOHBET & PALET ARAYÜZÜ ====================
+    function buildPaletteGUI() {
+      const container = document.getElementById('paletteContainer');
+      container.innerHTML = "";
+      PALETTE.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        const isSel = selectedColor.toLowerCase() === hex.toLowerCase();
+        btn.className = `w-7 h-7 rounded-xl shrink-0 border transition-transform flex items-center justify-center ${
+          isSel ? "border-2 border-white scale-110 shadow-md" : "border-slate-700/80 hover:scale-105"
+        }`;
+        btn.style.backgroundColor = hex;
+        if (isSel) {
+          btn.innerHTML = `<i class="fa-solid fa-check text-[10px] ${hex === '#ffffff' ? 'text-slate-950' : 'text-white'}"></i>`;
+        }
+        btn.onclick = () => selectColor(hex);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectColor(hex) {
+      selectedColor = hex;
+      document.getElementById('activeColorPreview').style.backgroundColor = hex;
+      document.getElementById('activeColorHex').innerText = hex.toUpperCase();
+      document.getElementById('customColorInput').value = hex;
+      buildPaletteGUI();
     }
 
     function toggleGrid() {
       showGrid = !showGrid;
       const btn = document.getElementById('gridBtn');
       btn.className = showGrid
-        ? "px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium border border-blue-500 flex items-center gap-1.5 transition-colors"
-        : "px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition-colors";
+        ? "p-2 rounded-xl bg-indigo-600 text-white border border-indigo-400/50 text-xs font-bold transition-colors"
+        : "p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs transition-colors";
       renderCanvas();
     }
 
@@ -841,88 +2214,123 @@
       document.getElementById('chatSidebar').classList.toggle('translate-x-full');
     }
 
-    function buildPaletteGUI() {
-      const container = document.getElementById('paletteContainer');
-      container.innerHTML = "";
-      PALETTE.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = "button"; btn.title = item.name;
-        const isSelected = selectedColor.toLowerCase() === item.hex.toLowerCase();
-        btn.className = `w-7 h-7 rounded-lg shrink-0 flex items-center justify-center border transition-all ${
-          isSelected ? "border-2 border-white ring-2 ring-blue-500/50" : "border-slate-700/80 hover:border-slate-400"
-        }`;
-        btn.style.backgroundColor = item.hex;
-        if (isSelected) btn.innerHTML = `<i class="fa-solid fa-check text-[10px] ${item.hex === '#ffffff' ? 'text-black' : 'text-white'}"></i>`;
-        btn.onclick = () => { selectedColor = item.hex; buildPaletteGUI(); };
-        container.appendChild(btn);
-      });
-    }
-
-    function selectCustomColor(hex) { selectedColor = hex; buildPaletteGUI(); }
-
     function sendChatMessage(e) {
       e.preventDefault();
+      if (!userProfile || !userProfile.registered) {
+        showToast("Sohbete yazmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
+        return;
+      }
+
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text) return;
 
-      // Sadece bir kez local ekle
-      appendChatMessage(username, text, true, false, false);
-      saveChatToIndexedDB(username, text);
-      saveChatToCloud(username, text);
+      const msgPayload = {
+        uid: firebaseUid || userProfile.id,
+        user: `${userProfile.name} (${userProfile.id})`,
+        text: text,
+        color: userProfile.nameColor,
+        avatar: userProfile.avatar
+      };
 
-      const payload = { user: username, text };
+      appendChatMessage(msgPayload.user, text, userProfile.nameColor, userProfile.avatar, true);
 
-      // MQTT
+      if (typeof window.FB !== 'undefined' && firebaseUid) {
+        const { db, ref, push } = window.FB;
+        push(ref(db, 'chat'), {
+          uid: firebaseUid,
+          user: msgPayload.user,
+          text: text,
+          color: userProfile.nameColor,
+          createdAt: Date.now()
+        }).catch(() => {});
+      }
+
       if (mqttClient && mqttClient.isConnected()) {
         try {
-          const msg = new Paho.MQTT.Message(JSON.stringify(payload));
-          msg.destinationName = MQTT_TOPIC_CHAT;
-          mqttClient.send(msg);
-        } catch(e) {}
+          const m = new Paho.MQTT.Message(JSON.stringify(msgPayload));
+          m.destinationName = MQTT_TOPIC_CHAT;
+          mqttClient.send(m);
+        } catch (err) {}
       }
-      // BroadcastChannel
+
       if (localChannel) {
-        try { localChannel.postMessage({ type: 'chat', ...payload }); } catch(e) {}
+        try { localChannel.postMessage({ type: 'chat', ...msgPayload }); } catch (err) {}
       }
-      // localStorage
-      try { localStorage.setItem(LS_CHAT_KEY, JSON.stringify({ ...payload, ts: Date.now() })); } catch(e) {}
 
       input.value = "";
     }
 
-    // appendChatMessage: playSound = uzak mesajlarda ses çal, dedupeKey ile aynı mesajı iki kez ekleme
-    function appendChatMessage(user, text, isSelf, playSound = true, fromRemote = false) {
-      const chatMessages = document.getElementById('chatMessages');
-      const div = document.createElement('div');
-      div.className = `p-2 rounded-lg text-xs break-words ${
-        isSelf ? "bg-blue-600/20 border border-blue-500/30 text-blue-100 ml-4" : "bg-slate-800 border border-slate-700 text-slate-200 mr-4"
+    function appendChatMessage(userLabel, text, color, avatarUrl, isSelf) {
+      const box = document.getElementById('chatMessages');
+      const row = document.createElement('div');
+      row.className = `flex items-start gap-2.5 p-2.5 rounded-2xl border ${
+        isSelf ? "bg-slate-800/80 border-slate-700/80" : "bg-slate-900/80 border-slate-800"
       }`;
+      const pp = avatarUrl || generateDefaultAvatar(userLabel, color);
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      div.innerHTML = `
-        <div class="flex items-center justify-between font-bold text-[11px] ${isSelf ? "text-blue-400" : "text-slate-400"} mb-0.5">
-          <span>${escapeHtml(user)}</span>
-          <span class="text-[9px] font-normal text-slate-500">${timeStr}</span>
+      row.innerHTML = `
+        <img src="${pp}" alt="PP" class="w-7 h-7 rounded-xl object-cover shrink-0 border border-slate-700 mt-0.5">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-extrabold text-[11px] truncate" style="color: ${escapeHtml(color || '#38bdf8')}">${escapeHtml(userLabel)}</span>
+            <span class="text-[9px] text-slate-500 font-mono-code shrink-0">${timeStr}</span>
+          </div>
+          <p class="text-slate-200 break-words leading-snug">${escapeHtml(text)}</p>
         </div>
-        <div>${escapeHtml(text)}</div>
       `;
-      chatMessages.appendChild(div);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      if (!isSelf && playSound) audio.playChatSound();
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
     }
 
-    function escapeHtml(text) {
-      return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    window.onload = function() {
-      loadWorldMap();
+    // ==================== CANLI SAAT & GÖKYÜZÜ ANİMASYON DÖNGÜSÜ ====================
+    function updateLiveClockAndSkyIcon() {
+      const now = new Date();
+      const clockEl = document.getElementById('liveClockDisplay');
+      const iconEl = document.getElementById('skyPhaseIcon');
+      if (clockEl) {
+        clockEl.innerText = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (iconEl) {
+        const h = now.getHours();
+        if (h >= 6 && h < 17) {
+          iconEl.className = "fa-solid fa-sun text-amber-400";
+        } else if (h >= 17 && h < 20) {
+          iconEl.className = "fa-solid fa-cloud-sun text-orange-400";
+        } else {
+          iconEl.className = "fa-solid fa-moon text-indigo-300";
+        }
+      }
+    }
+
+    function startSkyAnimationLoop() {
+      function tick() {
+        updateLiveClockAndSkyIcon();
+        renderCanvas();
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ==================== BAŞLATMA ====================
+    window.onload = function () {
+      loadUserProfile();
+      loadProjects();
       buildPaletteGUI();
       setupInteractions();
       updateCanvasDimensions();
       resetView();
       initMQTT();
-      initCloudStorage();
+      initFirebaseRealtime();
+      startSkyAnimationLoop();
     };
   </script>
 </body>
