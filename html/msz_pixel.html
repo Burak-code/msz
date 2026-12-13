@@ -16,7 +16,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-    import { getDatabase, ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onChildRemoved } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+    import { getDatabase, ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDwzTlkYksmda4vdhJCpjuiIxHw8qHB_bM",
@@ -37,7 +37,7 @@
     window.FB = {
       auth, db,
       signInAnonymously, onAuthStateChanged,
-      ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onChildRemoved
+      ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect
     };
   </script>
 
@@ -623,20 +623,28 @@
       sfxVolume: 70
     };
 
-    function loadSettings() {
+    async function loadSettingsFromFirebase() {
+      if (!firebaseUid || !window.FB) return;
       try {
-        const raw = localStorage.getItem("pixel_art_settings_v3");
-        if (raw) {
-          appSettings = { ...appSettings, ...JSON.parse(raw) };
-        }
-      } catch (e) {}
+        const { db, ref, get } = window.FB;
+        const snap = await get(ref(db, `settings/${firebaseUid}`));
+        if (snap.exists()) appSettings = { ...appSettings, ...snap.val() };
+      } catch (e) {
+        console.error("Ayarlar Firebase'den yüklenemedi:", e);
+        showToast("Ayarlar Firebase'den yüklenemedi. Bağlantını kontrol et.", "warn");
+      }
       applySettingsToUI();
+      syncMusicPlayer();
     }
 
     function saveSettings() {
-      try {
-        localStorage.setItem("pixel_art_settings_v3", JSON.stringify(appSettings));
-      } catch (e) {}
+      if (!firebaseUid || !window.FB) return;
+      const { db, ref, set } = window.FB;
+      set(ref(db, `settings/${firebaseUid}`), appSettings)
+        .catch((e) => {
+          console.error("Ayarlar Firebase'e kaydedilemedi:", e);
+          showToast("Ayarlar kaydedilemedi: Firebase bağlantı/izin hatası.", "error");
+        });
     }
 
     function applySettingsToUI() {
@@ -852,6 +860,7 @@
     let tempUploadedAvatar = "";
 
     const allUsersMap = new Map(); // uid -> userObj
+    let presenceMap = {}; // uid -> { online, lastChanged }
     let myFriendsMap = {}; // friendUid -> true
     let incomingRequestsMap = {}; // senderUid -> reqObj
     let outgoingRequestsMap = {}; // targetUid -> true
@@ -880,52 +889,78 @@
       return 100 + (level - 1) * 10;
     }
 
-    function loadUserProfile() {
+    async function loadUserProfileFromFirebase() {
+      if (!firebaseUid || !window.FB) return;
+      const { db, ref, get } = window.FB;
       try {
-        const raw = localStorage.getItem("pixel_art_user_v2");
-        if (raw) {
-          userProfile = JSON.parse(raw);
-          recalculateRegen();
-          updateUserUI();
+        const snap = await get(ref(db, `users/${firebaseUid}`));
+        if (snap.exists()) {
+          const data = snap.val() || {};
+          if (data.name && data.id) {
+            const maxPixels = Number(data.maxPixels) || computeMaxQuotaFromLevel(Number(data.level) || 1);
+            userProfile = {
+              registered: true,
+              id: data.id,
+              name: data.name,
+              avatar: data.avatar || "",
+              nameColor: data.nameColor || NAME_COLORS[0],
+              level: Number(data.level) || 1,
+              totalPlaced: Number(data.totalPlaced) || 0,
+              maxPixels,
+              currentPixels: Number.isFinite(Number(data.currentPixels)) ? Number(data.currentPixels) : maxPixels,
+              lastRegenTime: Number(data.lastRegenTime) || Date.now()
+            };
+            recalculateRegen();
+          }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.error("Profil Firebase'den yüklenemedi:", e);
+        showToast("Profilin Firebase'den yüklenemedi. Tekrar bağlanmayı dene.", "error");
+      }
+      updateUserUI();
     }
 
     function saveUserProfile() {
-      if (!userProfile) return;
-      try {
-        localStorage.setItem("pixel_art_user_v2", JSON.stringify(userProfile));
-      } catch (e) {}
-      if (typeof window.FB !== 'undefined' && firebaseUid && userProfile.registered) {
-        const { db, ref, update } = window.FB;
-        update(ref(db, `users/${firebaseUid}`), {
-          uid: firebaseUid,
-          id: userProfile.id,
-          name: userProfile.name,
-          avatar: userProfile.avatar || "",
-          nameColor: userProfile.nameColor,
-          level: userProfile.level,
-          totalPlaced: userProfile.totalPlaced,
-          maxPixels: userProfile.maxPixels,
-          lastSeen: Date.now(),
-          updatedAt: Date.now()
-        }).catch(() => {});
-      }
+      if (!userProfile || !firebaseUid || !window.FB || !userProfile.registered) return;
+      const { db, ref, update } = window.FB;
+      update(ref(db, `users/${firebaseUid}`), {
+        uid: firebaseUid,
+        registered: true,
+        id: userProfile.id,
+        name: userProfile.name,
+        avatar: userProfile.avatar || "",
+        nameColor: userProfile.nameColor || NAME_COLORS[0],
+        level: userProfile.level,
+        totalPlaced: userProfile.totalPlaced,
+        maxPixels: userProfile.maxPixels,
+        currentPixels: userProfile.currentPixels,
+        lastRegenTime: userProfile.lastRegenTime || Date.now(),
+        lastSeen: Date.now(),
+        updatedAt: Date.now()
+      }).catch((e) => {
+        console.error("Profil Firebase'e kaydedilemedi:", e);
+        showToast("Profil kaydedilemedi. Firebase kurallarını kontrol et.", "error");
+      });
     }
 
     function sendHeartbeat() {
-      if (typeof window.FB !== 'undefined' && firebaseUid && userProfile && userProfile.registered) {
-        const { db, ref, update } = window.FB;
-        update(ref(db, `users/${firebaseUid}`), {
-          lastSeen: Date.now()
-        }).catch(() => {});
+      if (!firebaseUid || !window.FB) return;
+      const { db, ref, update } = window.FB;
+      const now = Date.now();
+      const writes = [update(ref(db, `presence/${firebaseUid}`), { online: true, lastChanged: now })];
+      if (userProfile && userProfile.registered) {
+        writes.push(update(ref(db, `users/${firebaseUid}`), { lastSeen: now }));
       }
+      Promise.all(writes).catch((e) => console.warn("Çevrimiçi sinyali gönderilemedi:", e));
     }
     setInterval(sendHeartbeat, 25000);
 
     function isUserOnline(u) {
-      if (!u || !u.lastSeen) return false;
-      return (Date.now() - u.lastSeen) < 65000;
+      if (!u || !u.uid) return false;
+      const presence = presenceMap[u.uid];
+      if (presence && presence.online === true) return true;
+      if (presence && presence.online === false) return false;
+      return !!u.lastSeen && (Date.now() - Number(u.lastSeen)) < 65000;
     }
 
     function recalculateRegen() {
@@ -1943,29 +1978,42 @@
     let areaDragStart = null;
     const projectPreviewCache = new Map();
 
-    function loadProjects() {
+    async function loadProjectsFromFirebase() {
+      if (!firebaseUid || !window.FB) return;
       try {
-        const raw = localStorage.getItem("pixel_art_projects_v2");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            projects = parsed;
-            activeProjectId = projects[0].id;
-            projects.forEach(rebuildProjectPreviewCanvas);
-            renderProjectTabs();
-            updateActiveProjectUI();
-            return;
-          }
+        const { db, ref, get } = window.FB;
+        const snap = await get(ref(db, `projects/${firebaseUid}`));
+        if (snap.exists() && Array.isArray(snap.val()) && snap.val().length) {
+          projects = snap.val();
+          activeProjectId = projects[0].id;
+          projects.forEach(rebuildProjectPreviewCanvas);
+          renderProjectTabs();
+          updateActiveProjectUI();
+        } else if (!projects.length) {
+          createNewProject(true);
         }
-      } catch (e) {}
-      createNewProject(true);
+      } catch (e) {
+        console.error("Projeler Firebase'den yüklenemedi:", e);
+        showToast("Projeler yüklenemedi. Var olan proje verileri korunuyor.", "error");
+        if (!projects.length) {
+          projects = [{ id: "proj_default", name: "Proje #1", selection: null, pixels: [] }];
+          activeProjectId = projects[0].id;
+          renderProjectTabs();
+          updateActiveProjectUI();
+        }
+      }
     }
 
     function saveProjects() {
-      try {
-        localStorage.setItem("pixel_art_projects_v2", JSON.stringify(projects));
-      } catch (e) {}
-      document.getElementById('projectCountPill').innerText = projects.length;
+      const countEl = document.getElementById('projectCountPill');
+      if (countEl) countEl.innerText = projects.length;
+      if (!firebaseUid || !window.FB || !projects.length) return;
+      const { db, ref, set } = window.FB;
+      set(ref(db, `projects/${firebaseUid}`), projects)
+        .catch((e) => {
+          console.error("Projeler Firebase'e kaydedilemedi:", e);
+          showToast("Projeler Firebase'e kaydedilemedi. Veriler sunucuya ulaşmadı.", "error");
+        });
     }
 
     function getActiveProject() {
@@ -2166,7 +2214,7 @@
       reader.readAsDataURL(file);
     }
 
-    function paintProjectPixels() {
+    async function paintProjectPixels() {
       if (!userProfile || !userProfile.registered) {
         showToast("Boyama yapmak için önce sol üstten Kayıt Olmalısın!", "warn", true);
         return;
@@ -2196,12 +2244,15 @@
 
       for (let i = 0; i < paintCount; i++) {
         const p = remainingPixels[i];
-        setBoardPixel(p.x, p.y, p.hex, userProfile.name, batchTs);
-        savePixelToIndexedDB(`${p.x},${p.y}`, p.hex, userProfile.name, batchTs);
-        savePixelToFirebase(p.x, p.y, p.hex, userProfile.name, batchTs);
         paintedBatch.push({ x: p.x, y: p.y, color: p.hex, user: userProfile.name, uid: firebaseUid || userProfile.id, time: batchTs });
       }
-
+      try {
+        await Promise.all(paintedBatch.map(p => savePixelToFirebase(p.x, p.y, p.color, p.user, p.time)));
+      } catch (e) {
+        showToast("Toplu boyama kaydedilemedi; hakların düşürülmedi.", "error", true);
+        return;
+      }
+      paintedBatch.forEach(p => setBoardPixel(p.x, p.y, p.color, p.user, p.time));
       consumePixelsAndGainXP(paintCount);
       broadcastPixels(paintedBatch);
       audio.playPaintSound();
@@ -2881,7 +2932,7 @@
       return false;
     }
 
-    function paintSinglePixel(px, py) {
+    async function paintSinglePixel(px, py) {
       if (!userProfile || !userProfile.registered) {
         showToast("Piksel atmak için sol üstten Kayıt Olmalısın!", "warn", true);
         return;
@@ -2898,6 +2949,9 @@
       if (modifiedPixels.get(key) === selectedColor) return;
 
       const nowTs = Date.now();
+      try {
+        await savePixelToFirebase(px, py, selectedColor, userProfile.name, nowTs);
+      } catch (e) { return; }
       setBoardPixel(px, py, selectedColor, userProfile.name, nowTs);
       consumePixelsAndGainXP(1);
       audio.playPaintSound();
@@ -2905,8 +2959,6 @@
       renderCanvas();
 
       const item = { x: px, y: py, color: selectedColor, user: userProfile.name, uid: firebaseUid || userProfile.id, time: nowTs };
-      savePixelToIndexedDB(key, selectedColor, userProfile.name, nowTs);
-      savePixelToFirebase(px, py, selectedColor, userProfile.name, nowTs);
       broadcastPixels([item]);
     }
 
@@ -3183,10 +3235,10 @@
       window.addEventListener('resize', updateCanvasDimensions);
     }
 
-    // ==================== CANLI SENKRONİZASYON (FIREBASE RTDB + MQTT + INDEXEDDB) ====================
+    // ==================== CANLI SENKRONİZASYON (FIREBASE RTDB + MQTT) ====================
     let mqttClient = null;
     let localChannel = null;
-    let localDb = null;
+    let firebaseListenersStartedFor = null;
 
     function applyRemotePixels(items) {
       let changed = false;
@@ -3198,7 +3250,6 @@
         const pTime = p.time || p.t || Date.now();
         if (modifiedPixels.get(key) !== p.color) {
           setBoardPixel(p.x, p.y, p.color, pUser, pTime);
-          savePixelToIndexedDB(key, p.color, pUser, pTime);
           changed = true;
         } else if (!pixelMetaMap.has(key) && (p.user || p.n)) {
           pixelMetaMap.set(key, { user: pUser, time: pTime, color: p.color });
@@ -3225,176 +3276,143 @@
       }
     }
 
-    function initIndexedDB() {
-      return new Promise((resolve) => {
-        const req = indexedDB.open('PixelArt600DB', 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('pixels')) {
-            db.createObjectStore('pixels', { keyPath: 'key' });
-          }
-        };
-        req.onsuccess = (e) => { localDb = e.target.result; resolve(localDb); };
-        req.onerror = () => resolve(null);
-      });
-    }
-
-    async function loadPixelsFromIndexedDB() {
-      if (!localDb) return;
-      return new Promise((resolve) => {
+    async function registerPresence(uid) {
+      if (!uid || !window.FB) return;
+      const { db, ref, onValue, onDisconnect, set } = window.FB;
+      const connectedRef = ref(db, '.info/connected');
+      const presenceRef = ref(db, `presence/${uid}`);
+      onValue(connectedRef, async (snap) => {
+        if (snap.val() !== true) return;
         try {
-          const tx = localDb.transaction('pixels', 'readonly');
-          const req = tx.objectStore('pixels').getAll();
-          req.onsuccess = () => {
-            if (req.result) {
-              req.result.forEach(item => {
-                const [x, y] = item.key.split(',').map(Number);
-                setBoardPixel(x, y, item.color, item.user || "Oyuncu", item.time || Date.now());
-              });
-              renderCanvas();
-            }
-            resolve();
-          };
-          req.onerror = () => resolve();
-        } catch (e) { resolve(); }
+          await onDisconnect(presenceRef).set({ online: false, lastChanged: Date.now() });
+          await set(presenceRef, { online: true, lastChanged: Date.now() });
+          sendHeartbeat();
+        } catch (e) {
+          console.warn("Presence kurulamadı:", e);
+        }
       });
-    }
-
-    function savePixelToIndexedDB(key, color, user, time = Date.now()) {
-      if (!localDb) return;
-      try {
-        const tx = localDb.transaction('pixels', 'readwrite');
-        tx.objectStore('pixels').put({ key, color, user, time });
-      } catch (e) {}
     }
 
     async function initFirebaseRealtime() {
-      await initIndexedDB();
-      await loadPixelsFromIndexedDB();
-
       if (typeof window.FB === 'undefined') {
         setTimeout(initFirebaseRealtime, 300);
         return;
       }
-
       const { auth, db, signInAnonymously, onAuthStateChanged, ref, get, onValue, onChildAdded, onChildChanged } = window.FB;
-
       try {
         await signInAnonymously(auth);
-      } catch (e) {}
+      } catch (e) {
+        console.error("Firebase anonim giriş başarısız:", e);
+        showToast("Firebase'e giriş yapılamadı. İnternet ve Authentication ayarlarını kontrol et.", "error");
+        return;
+      }
 
       onAuthStateChanged(auth, async (user) => {
-        if (!user) return;
+        if (!user || firebaseListenersStartedFor === user.uid) return;
         firebaseUid = user.uid;
+        firebaseListenersStartedFor = user.uid;
 
-        if (userProfile && userProfile.registered) {
-          saveUserProfile();
-        }
+        // Kullanıcı verileri, ayarlar ve projeler yalnızca Firebase'den yüklenir.
+        await loadUserProfileFromFirebase();
+        await loadSettingsFromFirebase();
+        await loadProjectsFromFirebase();
+        if (userProfile && userProfile.registered) saveUserProfile();
+        await registerPresence(firebaseUid);
 
-        // 1. Pikselleri yükle ve dinle
+        // Piksel tahtasının tek kalıcı kaynağı Firebase RTDB'dir.
         const pixelsRef = ref(db, 'pixels');
         try {
           const snap = await get(pixelsRef);
           if (snap.exists()) {
             const allPixels = snap.val();
             Object.keys(allPixels).forEach(coordKey => {
-              const p = allPixels[coordKey];
-              if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
-                setBoardPixel(p.x, p.y, p.c, p.n || 'Anon', p.t || Date.now());
-                savePixelToIndexedDB(`${p.x},${p.y}`, p.c, p.n || 'Anon', p.t || Date.now());
+              const px = allPixels[coordKey];
+              if (px && Number.isInteger(px.x) && Number.isInteger(px.y) && typeof px.c === 'string') {
+                setBoardPixel(px.x, px.y, px.c, px.n || 'Anon', px.t || Date.now());
               }
             });
             updateActiveProjectUI();
             renderCanvas();
           }
-        } catch (e) {}
+        } catch (e) {
+          console.error("Pikseller Firebase'den yüklenemedi:", e);
+          showToast("Piksel verileri yüklenemedi. Boş tahta üzerine işlem yapma; bağlantıyı kontrol et.", "error", true);
+          return; // Veri okunamadıysa realtime dinleyicileri başlatıp boş tahta izlenimi verme.
+        }
 
         const handlePixelSnap = (snap) => {
-          const p = snap.val();
-          if (p && typeof p.x === 'number' && typeof p.y === 'number' && p.c) {
-            applyRemotePixels([{ x: p.x, y: p.y, color: p.c, user: p.n, time: p.t }]);
+          const px = snap.val();
+          if (px && Number.isInteger(px.x) && Number.isInteger(px.y) && typeof px.c === 'string') {
+            applyRemotePixels([{ x: px.x, y: px.y, color: px.c, user: px.n, time: px.t }]);
           }
         };
         onChildAdded(pixelsRef, handlePixelSnap);
         onChildChanged(pixelsRef, handlePixelSnap);
 
-        // 2. Tüm kayıtlı kullanıcıları dinle (Sıralama & Topluluk)
         onValue(ref(db, 'users'), (snap) => {
           allUsersMap.clear();
           if (snap.exists()) {
-            const val = snap.val();
-            Object.entries(val).forEach(([uKey, uData]) => {
-              if (uData && uData.name) {
-                allUsersMap.set(uKey, { ...uData, uid: uKey });
-              }
+            Object.entries(snap.val()).forEach(([uKey, uData]) => {
+              if (uData && uData.name) allUsersMap.set(uKey, { ...uData, uid: uKey });
             });
           }
-          const onlineCount = Array.from(allUsersMap.values()).filter(isUserOnline).length;
-          document.getElementById('headerOnlineCount').innerText = onlineCount;
-          if (!document.getElementById('communityModal').classList.contains('hidden')) {
-            renderCommunityModal();
-          }
-          refreshDmFriendsDropdown();
+          updateCommunityPresenceUI();
         });
 
-        // 3. Arkadaşlarımı dinle
+        onValue(ref(db, 'presence'), (snap) => {
+          presenceMap = snap.exists() ? snap.val() : {};
+          updateCommunityPresenceUI();
+        });
+
         onValue(ref(db, `friends/${firebaseUid}`), (snap) => {
           myFriendsMap = snap.exists() ? snap.val() : {};
           refreshDmFriendsDropdown();
-          if (!document.getElementById('communityModal').classList.contains('hidden')) {
-            renderCommunityModal();
-          }
+          if (!document.getElementById('communityModal').classList.contains('hidden')) renderCommunityModal();
         });
-
-        // 4. Gelen arkadaşlık isteklerini dinle (Çevrimdışı iken gelenler dahil)
         onValue(ref(db, `friendRequests/${firebaseUid}`), (snap) => {
           incomingRequestsMap = snap.exists() ? snap.val() : {};
           updateNotificationBadge();
-          if (!document.getElementById('notificationsModal').classList.contains('hidden')) {
-            renderNotificationsModal();
-          }
-          if (!document.getElementById('communityModal').classList.contains('hidden')) {
-            renderCommunityModal();
-          }
+          if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModal();
+          if (!document.getElementById('communityModal').classList.contains('hidden')) renderCommunityModal();
         });
-
-        // 5. Bildirimleri dinle (DM bildirimleri vb.)
         let initialNotifLoaded = false;
         onValue(ref(db, `notifications/${firebaseUid}`), (snap) => {
           const prevCount = Object.keys(dmNotificationsMap || {}).length;
           dmNotificationsMap = snap.exists() ? snap.val() : {};
           const newCount = Object.keys(dmNotificationsMap || {}).length;
-          if (initialNotifLoaded && newCount > prevCount) {
-            audio.playMessageSound();
-          }
+          if (initialNotifLoaded && newCount > prevCount) audio.playMessageSound();
           initialNotifLoaded = true;
           updateNotificationBadge();
-          if (!document.getElementById('notificationsModal').classList.contains('hidden')) {
-            renderNotificationsModal();
-          }
+          if (!document.getElementById('notificationsModal').classList.contains('hidden')) renderNotificationsModal();
         });
-
-        // 6. İttifakları dinle
         onValue(ref(db, 'alliances'), (snap) => {
           alliancesMap = snap.exists() ? snap.val() : {};
-          if (!document.getElementById('communityModal').classList.contains('hidden') && activeCommunityTab === 'alliances') {
-            renderCommunityModal();
-          }
+          if (!document.getElementById('communityModal').classList.contains('hidden') && activeCommunityTab === 'alliances') renderCommunityModal();
         });
       });
     }
 
+    function updateCommunityPresenceUI() {
+      const onlineCount = Array.from(allUsersMap.values()).filter(isUserOnline).length;
+      const countEl = document.getElementById('headerOnlineCount');
+      if (countEl) countEl.innerText = onlineCount;
+      if (!document.getElementById('communityModal').classList.contains('hidden')) renderCommunityModal();
+      refreshDmFriendsDropdown();
+    }
+
     function savePixelToFirebase(x, y, hexColor, userName, time = Date.now()) {
-      if (typeof window.FB === 'undefined' || !firebaseUid) return;
+      if (typeof window.FB === 'undefined' || !firebaseUid) {
+        showToast("Firebase bağlantısı hazır değil; piksel sunucuya kaydedilmedi.", "error", true);
+        return Promise.reject(new Error("Firebase bağlantısı hazır değil"));
+      }
       const { db, ref, set } = window.FB;
-      set(ref(db, `pixels/${x}_${y}`), {
-        x: x,
-        y: y,
-        c: hexColor,
-        u: firebaseUid,
-        n: userName,
-        t: time
-      }).catch(() => {});
+      return set(ref(db, `pixels/${x}_${y}`), {
+        x, y, c: hexColor, u: firebaseUid, n: userName, t: time
+      }).catch((e) => {
+        console.error("Piksel Firebase'e kaydedilemedi:", e);
+        showToast("Piksel Firebase'e kaydedilemedi! Firebase Rules / bağlantıyı kontrol et.", "error", true);
+        throw e;
+      });
     }
 
     function initMQTT() {
@@ -3547,9 +3565,7 @@
 
     // ==================== BAŞLATMA ====================
     window.onload = function () {
-      loadSettings();
-      loadUserProfile();
-      loadProjects();
+      applySettingsToUI();
       buildPaletteGUI();
       setupInteractions();
       updateCanvasDimensions();
