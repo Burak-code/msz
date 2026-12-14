@@ -5,7 +5,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PİXEL-ART v1.3.2</title>
+  <title>PİXEL-ART v1.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -275,7 +275,7 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="font-black text-base tracking-wider bg-gradient-to-r from-white via-cyan-200 to-indigo-300 bg-clip-text text-transparent">PİXEL-ART</h1>
-          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.3.2</span>
+          <span class="text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">v1.4</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
           <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -352,7 +352,7 @@
           <i id="skyPhaseIcon" class="fa-solid fa-sun text-amber-400"></i>
           <span id="liveClockDisplay" class="font-bold text-slate-100">12:00:00</span>
           <span class="text-slate-600">|</span>
-          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.3.2</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-extrabold">v1.4</span>
         </div>
       </div>
 
@@ -504,7 +504,7 @@
       <div id="liveView" class="flex-1 flex flex-col min-h-0">
         <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs scrollbar-thin">
           <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-2xl p-3 text-indigo-200 leading-relaxed">
-            🎨 <strong>PİXEL-ART v1.3.2'ye Hoş Geldin!</strong><br>
+            🎨 <strong>PİXEL-ART v1.4'e Hoş Geldin!</strong><br>
             600×600 kanaviçede 360.000 piksel seni bekliyor. Canlı sohbeti herkes görür ve kaydedilmez. Arkadaşlarınla özel yazışmak için DM sekmesini kullan.
           </div>
         </div>
@@ -576,6 +576,7 @@
     ];
     const MQTT_TOPIC_PIXEL = "pixel_art_600/pixels/v2";
     const MQTT_TOPIC_CHAT = "pixel_art_600/chat/v2";
+    const MQTT_TOPIC_PLAYERS = "pixel_art_600/players/v1";
 
     const PALETTE = [
       "#ef4444", "#f97316", "#eab308", "#22c55e", "#10b981", "#06b6d4",
@@ -753,7 +754,7 @@
       if (immediate) {
         clearTimeout(fbSyncTimer);
         fbSyncTimer = null;
-        pushUserToFirebase();
+        return pushUserToFirebase();
       } else if (!fbSyncTimer) {
         fbSyncTimer = setTimeout(() => { fbSyncTimer = null; pushUserToFirebase(); }, 4000);
       }
@@ -782,20 +783,23 @@
     }
 
     function pushUserToFirebase() {
-      if (typeof window.FB === 'undefined' || !firebaseUid || !userProfile || !userProfile.registered) return;
-      ensureThumb(() => {
-        const { db, ref, update } = window.FB;
-        const data = {
-          id: userProfile.id,
-          name: userProfile.name,
-          nameColor: userProfile.nameColor,
-          level: userProfile.level,
-          totalPlaced: userProfile.totalPlaced,
-          maxPixels: userProfile.maxPixels,
-          updatedAt: Date.now()
-        };
-        if (userProfile.thumb) data.av = userProfile.thumb;
-        update(ref(db, `users/${firebaseUid}`), data).catch(() => {});
+      if (typeof window.FB === 'undefined' || !firebaseUid || !userProfile || !userProfile.registered) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        ensureThumb(() => {
+          const { db, ref, update } = window.FB;
+          const data = {
+            id: userProfile.id,
+            name: userProfile.name,
+            nameColor: userProfile.nameColor,
+            level: userProfile.level,
+            totalPlaced: userProfile.totalPlaced,
+            maxPixels: userProfile.maxPixels,
+            updatedAt: Date.now()
+          };
+          if (userProfile.thumb) data.av = userProfile.thumb;
+          if (userProfile.allianceId) data.allianceId = userProfile.allianceId;
+          update(ref(db, `users/${firebaseUid}`), data).then(resolve).catch(reject);
+        });
       });
     }
 
@@ -839,7 +843,11 @@
         showToast(`Tebrikler! Seviye ${newLevel} oldun! Kapasite +${levelDiff * 10} arttı.`, "success");
       }
 
-      saveUserProfile();
+      // Piksel sayısı sıralamaya hemen yansısın; sekme kapanırsa 4 sn beklemesin.
+      saveUserProfile(true).catch((err) => {
+        console.warn('Oyuncu sıralaması Firebase\'e yazılamadı:', err);
+        showToast('Piksel kaydedildi ancak sıralama güncellenemedi. Firebase users kurallarını kontrol et.', 'warn');
+      });
       updateUserUI();
     }
 
@@ -1011,6 +1019,7 @@
 
       saveUserProfile(true);
       applyPresence();
+      publishMqttPresence('online');
       updateUserUI();
       closeRegisterModal();
       audio.init();
@@ -2403,16 +2412,18 @@
         if (!user || started) return;
         started = true;
         firebaseUid = user.uid;
+        publishMqttPresence('online');
 
         if (userProfile && userProfile.registered) {
           saveUserProfile(true);
         }
 
-        // v1.3 sosyal özellikler (oyuncular, arkadaşlık, DM, canlı sohbet)
+        // v1.4 sosyal özellikler (oyuncular, arkadaşlık, DM, canlı sohbet)
         try {
           startPresence();
           startUsersListener();
           startFriendsListener();
+          startAlliancesListener();
           startLiveChatListener();
         } catch (e) {
           console.warn("Sosyal özellikler başlatılamadı:", e);
@@ -2465,6 +2476,20 @@
       connectBroker(0);
     }
 
+    function publishMqttPresence(status) {
+      if (!mqttClient || !mqttClient.isConnected() || !firebaseUid) return;
+      try {
+        const msg = new Paho.MQTT.Message(JSON.stringify({
+          uid: firebaseUid,
+          name: userProfile && userProfile.name ? userProfile.name : 'Oyuncu',
+          status,
+          t: Date.now()
+        }));
+        msg.destinationName = MQTT_TOPIC_PLAYERS;
+        mqttClient.send(msg);
+      } catch (e) {}
+    }
+
     function connectBroker(idx) {
       const dot = document.getElementById('connDot');
       const lbl = document.getElementById('connLabel');
@@ -2487,6 +2512,9 @@
             const data = JSON.parse(m.payloadString);
             if (m.destinationName === MQTT_TOPIC_PIXEL) {
               applyRemotePixels([data]);
+            } else if (m.destinationName === MQTT_TOPIC_PLAYERS && data.uid !== firebaseUid) {
+              // MQTT oyuncu var/yok sinyali; kalıcı çevrimiçi durumu Firebase presence belirler.
+              scheduleSocialRender();
             }
           } catch (e) {}
         };
@@ -2497,6 +2525,8 @@
             dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
             lbl.innerText = "Firebase + MQTT Canlı";
             mqttClient.subscribe(MQTT_TOPIC_PIXEL);
+            mqttClient.subscribe(MQTT_TOPIC_PLAYERS);
+            publishMqttPresence('online');
           },
           onFailure: () => connectBroker(idx + 1)
         });
@@ -2740,8 +2770,9 @@
       }
     }
 
-    // ==================== v1.3: OYUNCULAR, SIRALAMA, TOPLULUK ====================
+    // ==================== v1.4: OYUNCULAR, SIRALAMA, TOPLULUK ====================
     const usersMap = new Map();     // uid -> kullanıcı kaydı (Firebase users/)
+    const alliancesMap = new Map(); // allianceId -> ortak ittifak kaydı
     let friendsMap = {};            // uid -> { status: 'sent' | 'received' | 'friends', t }
     let friendsInit = false;
     let presenceConnected = false;
@@ -2799,7 +2830,7 @@
     }
 
     function startUsersListener() {
-      const { db, ref, onChildAdded, onChildChanged } = window.FB;
+      const { db, ref, onChildAdded, onChildChanged, onChildRemoved } = window.FB;
       const uRef = ref(db, 'users');
       const handler = (snap) => {
         usersMap.set(snap.key, snap.val());
@@ -2807,6 +2838,147 @@
       };
       onChildAdded(uRef, handler);
       onChildChanged(uRef, handler);
+      onChildRemoved(uRef, (snap) => {
+        usersMap.delete(snap.key);
+        scheduleSocialRender();
+      });
+    }
+
+    // İttifaklar Firebase'de ortak kayıt olarak tutulur; kodla katılım yapılabilir.
+    function startAlliancesListener() {
+      const { db, ref, onChildAdded, onChildChanged, onChildRemoved, onValue } = window.FB;
+      const aRef = ref(db, 'alliances');
+      const handler = (snap) => {
+        alliancesMap.set(snap.key, snap.val() || {});
+        scheduleSocialRender();
+      };
+      onChildAdded(aRef, handler);
+      onChildChanged(aRef, handler);
+      onChildRemoved(aRef, (snap) => {
+        alliancesMap.delete(snap.key);
+        scheduleSocialRender();
+      });
+      onValue(ref(db, `users/${firebaseUid}/allianceId`), (snap) => {
+        const id = snap.val();
+        if (userProfile) {
+          if (id) userProfile.allianceId = id;
+          else delete userProfile.allianceId;
+          saveLocalProfile();
+        }
+        scheduleSocialRender();
+      });
+    }
+
+    function makeAllianceCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 7; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function currentAlliance() {
+      const id = userProfile && userProfile.allianceId;
+      return id ? { id, data: alliancesMap.get(id) || null } : null;
+    }
+
+    async function createAlliance() {
+      if (!isRegistered() || !firebaseUid || typeof window.FB === 'undefined') {
+        showToast('İttifak kurmak için önce kayıt ol ve sunucuya bağlan.', 'warn');
+        return;
+      }
+      if (userProfile.allianceId) {
+        showToast('Zaten bir ittifaktasın. Önce mevcut ittifaktan ayrıl.', 'warn');
+        return;
+      }
+      const name = (prompt('İttifak adı (en fazla 24 karakter):') || '').trim().slice(0, 24);
+      if (!name) return;
+      const tag = (prompt('İttifak etiketi (2-5 karakter):') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (tag.length < 2) {
+        showToast('Etiket en az 2 karakter olmalı.', 'warn');
+        return;
+      }
+      const { db, ref, push, update } = window.FB;
+      const id = push(ref(db, 'alliances')).key;
+      const code = makeAllianceCode();
+      const now = Date.now();
+      const updates = {};
+      updates[`alliances/${id}`] = {
+        name, tag, code, leaderUid: firebaseUid, createdAt: now,
+        members: { [firebaseUid]: { name: userProfile.name, role: 'leader', joinedAt: now } }
+      };
+      updates[`users/${firebaseUid}/allianceId`] = id;
+      try {
+        await update(ref(db), updates);
+        userProfile.allianceId = id;
+        saveLocalProfile();
+        showToast(`🛡️ ${name} ittifakı kuruldu! Katılım kodu: ${code}`, 'success');
+        renderSocialList();
+      } catch (err) {
+        console.error('İttifak oluşturma hatası:', err);
+        showToast('İttifak oluşturulamadı. Firebase kurallarını kontrol et.', 'error');
+      }
+    }
+
+    async function joinAlliance() {
+      if (!isRegistered() || !firebaseUid || typeof window.FB === 'undefined') {
+        showToast('İttifaka katılmak için önce kayıt ol.', 'warn');
+        return;
+      }
+      if (userProfile.allianceId) {
+        showToast('Zaten bir ittifaktasın. Önce mevcut ittifaktan ayrıl.', 'warn');
+        return;
+      }
+      const code = (prompt('İttifak katılım kodunu gir:') || '').trim().toUpperCase();
+      if (!code) return;
+      let found = null;
+      alliancesMap.forEach((a, id) => { if (!found && a && String(a.code || '').toUpperCase() === code) found = { id, data: a }; });
+      if (!found) {
+        showToast('Bu kodla eşleşen ittifak bulunamadı.', 'error');
+        return;
+      }
+      const { db, ref, update } = window.FB;
+      const now = Date.now();
+      const updates = {};
+      updates[`alliances/${found.id}/members/${firebaseUid}`] = { name: userProfile.name, role: 'member', joinedAt: now, joinCode: code };
+      updates[`users/${firebaseUid}/allianceId`] = found.id;
+      try {
+        await update(ref(db), updates);
+        userProfile.allianceId = found.id;
+        saveLocalProfile();
+        showToast(`${found.data.name} ittifakına katıldın!`, 'success');
+        renderSocialList();
+      } catch (err) {
+        console.error('İttifaka katılma hatası:', err);
+        showToast('İttifaka katılınamadı. Firebase kurallarını kontrol et.', 'error');
+      }
+    }
+
+    async function leaveAlliance() {
+      const current = currentAlliance();
+      if (!current || !current.data) return;
+      const members = current.data.members || {};
+      const isLeader = current.data.leaderUid === firebaseUid;
+      const memberCount = Object.keys(members).length;
+      if (isLeader && memberCount > 1) {
+        showToast('Lider olarak ayrılmadan önce üyelerin ittifaktan ayrılması gerekiyor.', 'warn');
+        return;
+      }
+      if (!confirm(`"${current.data.name}" ittifakından ayrılmak istiyor musun?`)) return;
+      const { db, ref, update } = window.FB;
+      const updates = {};
+      if (isLeader) updates[`alliances/${current.id}`] = null;
+      else updates[`alliances/${current.id}/members/${firebaseUid}`] = null;
+      updates[`users/${firebaseUid}/allianceId`] = null;
+      try {
+        await update(ref(db), updates);
+        delete userProfile.allianceId;
+        saveLocalProfile();
+        showToast('İttifaktan ayrıldın.', 'info');
+        renderSocialList();
+      } catch (err) {
+        console.error('İttifaktan ayrılma hatası:', err);
+        showToast('İttifaktan ayrılamadın. Firebase kurallarını kontrol et.', 'error');
+      }
     }
 
     function setSocialTab(tab) {
@@ -2921,11 +3093,41 @@
             ${friendActionHTML(u.uid)}
           </div>`).join('');
       } else {
-        box.innerHTML = `<div class="text-center py-10 px-4">
-          <div class="text-4xl mb-2">🛡️</div>
-          <div class="font-extrabold text-sm text-white mb-1">İttifaklar yakında!</div>
-          <p class="text-xs text-slate-400 leading-relaxed">Kendi ittifakını kurup oyuncuları davet edebileceğin bölüm bir sonraki güncellemede açılacak.</p>
-        </div>`;
+        const current = currentAlliance();
+        const all = [...alliancesMap.entries()].map(([id, a]) => ({ id, ...(a || {}) }))
+          .sort((a, b) => Object.keys(b.members || {}).length - Object.keys(a.members || {}).length);
+        let html = '';
+        if (current && current.data) {
+          const a = current.data;
+          const members = Object.entries(a.members || {});
+          html += `<div class="rounded-2xl border border-indigo-400/40 bg-indigo-950/40 p-3 mb-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] text-indigo-300 font-bold uppercase">Senin ittifakın</div>
+                <div class="font-black text-white text-base truncate">${escapeHtml(a.name || 'İttifak')} <span class="text-indigo-300">[${escapeHtml(a.tag || '')}]</span></div>
+                <div class="text-[10px] text-slate-400 mt-1">${members.length} üye • Katılım kodu: <b class="font-mono-code text-amber-300">${escapeHtml(a.code || '—')}</b></div>
+              </div>
+              <button onclick="leaveAlliance()" class="shrink-0 px-2 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold">Ayrıl</button>
+            </div>
+            <div class="mt-3 space-y-1.5">${members.map(([uid, m]) => `<div class="flex items-center gap-2 text-xs bg-slate-900/70 rounded-xl px-2.5 py-2">
+              <span>${uid === a.leaderUid ? '👑' : '👤'}</span>
+              <span class="flex-1 truncate text-slate-200">${escapeHtml(m.name || userNameOf(uid))}</span>
+              <span class="text-[10px] text-slate-500">${uid === a.leaderUid ? 'Lider' : 'Üye'}</span>
+            </div>`).join('')}</div>
+          </div>`;
+        } else {
+          html += `<div class="grid grid-cols-2 gap-2 mb-3">
+            <button onclick="createAlliance()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">＋ İttifak Kur</button>
+            <button onclick="joinAlliance()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Koda Katıl</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mb-3">Bir ittifak kur veya arkadaşının verdiği katılım koduyla katıl. Aynı ittifaktakiler ortak tuvali birlikte boyar.</p>`;
+        }
+        html += `<div class="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mb-1.5">İttifaklar (${all.length})</div>`;
+        html += all.length ? all.slice(0, 50).map(a => `<div class="flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-slate-800 mb-1.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-[10px] font-black">${escapeHtml(a.tag || 'PX')}</div>
+          <div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">${escapeHtml(a.name || 'İttifak')}</div><div class="text-[10px] text-slate-500">${Object.keys(a.members || {}).length} üye</div></div>
+        </div>`).join('') : `<div class="text-center text-xs text-slate-500 py-4">Henüz ittifak kurulmamış.</div>`;
+        box.innerHTML = html;
       }
     }
 
@@ -3443,7 +3645,7 @@
         .catch(() => showToast("Mesaj silinemedi.", "error"));
     }
 
-    // ==================== v1.3: BAŞLANGIÇ ====================
+    // ==================== v1.4: BAŞLANGIÇ ====================
     function initV13UI() {
       $id('chatMessages').addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-del]');
@@ -3461,6 +3663,8 @@
     }
 
     // ==================== BAŞLATMA ====================
+    window.addEventListener('beforeunload', () => publishMqttPresence('offline'));
+
     window.onload = function () {
       loadUserProfile();
       loadProjects();
