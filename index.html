@@ -1,1786 +1,576 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" data-theme="dark" data-quality="high">
 <head>
-    <link rel="icon" href="favicon.png" type="image/png">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MSZ</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSZ · Burak</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--accent:#3b82f6;--accent2:#8b5cf6;--gold:#facc15;--gold2:#f59e0b;--radius:24px;--ease:cubic-bezier(.22,.8,.24,1)}
+[data-theme="dark"]{--bg:#060608;--fg:#e8eaf0;--muted:rgba(232,234,240,.6);--surface:rgba(255,255,255,.04);--surface-2:rgba(255,255,255,.07);--border:rgba(255,255,255,.08);--shadow:0 20px 60px rgba(0,0,0,.45)}
+[data-theme="light"]{--bg:#f5f7fb;--fg:#0f1222;--muted:rgba(15,18,34,.6);--surface:rgba(255,255,255,.75);--surface-2:rgba(255,255,255,.95);--border:rgba(15,18,34,.08);--shadow:0 20px 50px rgba(30,40,80,.12)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden;transition:background-color .4s var(--ease),color .4s var(--ease);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{max-width:100%;display:block}
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35}
+.blob.b1{width:560px;height:560px;background:var(--accent);top:-180px;left:-120px}
+.blob.b2{width:480px;height:480px;background:var(--accent2);bottom:-160px;right:-120px}
+.blob.b3{width:320px;height:320px;background:var(--gold2);top:40%;left:55%;opacity:.12}
+[data-theme="light"] .blob{opacity:.18}
+body.anim-on .blob.b1{animation:drift1 22s ease-in-out infinite}
+body.anim-on .blob.b2{animation:drift2 26s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(80px,60px) scale(1.1)}}
+@keyframes drift2{50%{transform:translate(-70px,-50px) scale(1.08)}}
+[data-quality="medium"] .blob{filter:blur(60px);opacity:.25}
+[data-quality="low"] .blob{display:none}
+[data-quality="low"] .glass,[data-quality="low"] .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface-2)!important}
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
-                    colors: {
-                        primary: { light: '#3b82f6', dark: '#60a5fa' },
-                        glass: 'rgba(255, 255, 255, 0.1)',
-                        darkbg: '#050505'
-                    }
-                }
-            }
-        }
-    </script>
+header{position:fixed;top:0;left:0;right:0;z-index:50;padding:14px 24px;transition:padding .3s var(--ease)}
+header.scrolled{padding:8px 24px}
+.hdr{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px 10px 22px;border-radius:999px;background:var(--surface);border:1px solid var(--border);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;color:var(--accent);cursor:pointer;user-select:none}
+.logo span{color:var(--gold)}
+nav.main{display:none;gap:4px}
+nav.main button{padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;opacity:.75;transition:background .25s,opacity .25s}
+nav.main button:hover{opacity:1;background:var(--surface-2)}
+nav.main button.active{opacity:1;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--border);transition:transform .25s var(--ease)}
+.icon-btn:hover{transform:rotate(30deg) scale(1.05)}
+@media(min-width:900px){nav.main{display:flex}#menuBtn{display:none}}
 
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            transition: background-color 0.3s ease, color 0.3s ease;
-            overflow-x: hidden;
-            font-family: 'Plus Jakarta Sans', 'sans-serif';
-            will-change: background-color;
-        }
-        .bg-overlay {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: -1;
-            background-image: url('bgopaks.png');
-            background-size: cover;
-            background-position: center;
-            opacity: 0.12;
-            pointer-events: none;
-        }
+.mmenu{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transform:translateX(100%);transition:transform .45s var(--ease)}
+.mmenu.open{transform:none}
+.mmenu button{font-size:26px;font-weight:700}
+.mmenu .close{position:absolute;top:20px;right:20px}
 
-        /* ============================================
-           ANIMATION SYSTEM
-           Body'ye "no-anim" class'ı gelince tüm animasyonlar kapanır
-           ============================================ */
-        body.no-anim *,
-        body.no-anim *::before,
-        body.no-anim *::after {
-            animation: none !important;
-            transition: none !important;
-            animation-duration: 0s !important;
-            animation-delay: 0s !important;
-            transition-duration: 0s !important;
-            transition-delay: 0s !important;
-        }
-        body.no-anim {
-            scroll-behavior: auto !important;
-        }
-        html.no-anim {
-            scroll-behavior: auto !important;
-        }
+main{max-width:1200px;margin:0 auto;padding:130px 24px 80px;min-height:80vh}
+.section-title{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.section-sub{color:var(--muted);margin-bottom:36px;font-size:16px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);padding:6px 12px;border-radius:999px;background:rgba(59,130,246,.12);margin-bottom:18px}
+.glass{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow)}
 
-        /* Reduced motion for accessibility */
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 26px;border-radius:999px;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px rgba(59,130,246,.3);transition:transform .3s var(--ease),box-shadow .3s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(99,102,241,.4)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--surface-2);color:var(--fg);box-shadow:none;border:1px solid var(--border)}
+.btn.small{padding:9px 16px;font-size:13px}
 
-        /* ============================================
-           SCROLL REVEAL ANIMATIONS
-           ============================================ */
-        .reveal {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .reveal.revealed {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        body.no-anim .reveal {
-            opacity: 1 !important;
-            transform: translateY(0) !important;
-        }
+.hero{text-align:center;padding:60px 0 40px}
+.hero h1{font-size:clamp(40px,8vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin-bottom:22px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:clamp(16px,2vw,20px);color:var(--muted);max-width:620px;margin:0 auto 34px;line-height:1.6}
+.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:60px}
+.stat{padding:22px;text-align:center}
+.stat b{display:block;font-size:30px;font-weight:800}
+.stat span{font-size:13px;color:var(--muted)}
 
-        .reveal-left {
-            opacity: 0;
-            transform: translateX(-40px);
-            transition: opacity 0.7s ease, transform 0.7s ease;
-        }
-        .reveal-left.revealed { opacity: 1; transform: translateX(0); }
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{padding:24px;border-radius:var(--radius);display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--border);transition:transform .4s var(--ease),border-color .3s,box-shadow .4s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-5px);border-color:rgba(59,130,246,.4);box-shadow:0 24px 50px rgba(59,130,246,.15)}
+.card .ic{font-size:28px;color:var(--accent)}
+.card img.thumb{width:100%;height:150px;object-fit:cover;border-radius:16px;background:var(--surface-2)}
+.card h3{font-size:19px;font-weight:700}
+.card p{font-size:14px;color:var(--muted);line-height:1.55;flex:1}
+.card .go{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--accent)}
+.card .go i{transition:transform .3s var(--ease)}
+.card:hover .go i{transform:translateX(5px)}
+.card.disabled{opacity:.55;pointer-events:none}
+.badge{position:absolute;top:16px;right:16px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;color:#fff}
+.badge.new{background:#22c55e}.badge.hot{background:#ef4444}.badge.soon{background:#f59e0b}.badge.update{background:var(--accent)}
 
-        .reveal-right {
-            opacity: 0;
-            transform: translateX(40px);
-            transition: opacity 0.7s ease, transform 0.7s ease;
-        }
-        .reveal-right.revealed { opacity: 1; transform: translateX(0); }
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.tab{padding:9px 18px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid var(--border);background:var(--surface);transition:all .3s var(--ease)}
+.tab:hover{transform:translateY(-2px)}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 8px 24px rgba(59,130,246,.35)}
+.tab i{margin-right:6px}
 
-        .reveal-scale {
-            opacity: 0;
-            transform: scale(0.85);
-            transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .reveal-scale.revealed { opacity: 1; transform: scale(1); }
+.two{display:grid;gap:24px;grid-template-columns:1fr}
+@media(min-width:800px){.two{grid-template-columns:1.2fr 1fr}}
+.panel{padding:32px;border-radius:var(--radius)}
+.panel h3{font-size:20px;margin-bottom:10px}
+.panel p{color:var(--muted);line-height:1.7;margin-bottom:12px}
+.vision{background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(139,92,246,.12));border:1px solid rgba(59,130,246,.2);border-radius:var(--radius);padding:30px}
+.vision h3{font-size:20px;font-weight:800;margin-bottom:10px;color:var(--accent)}
+.vision p{color:var(--muted);line-height:1.7}
+.goal{padding:28px;border-radius:var(--radius);border-left:4px solid var(--accent)}
+.goal.alt{border-left-color:var(--accent2)}
+.goal h3{font-size:20px;margin-bottom:8px}
+.goal p{color:var(--muted);line-height:1.6}
+.stack{display:grid;gap:18px;max-width:760px}
 
-        /* ============================================
-           FLOATING / AMBIENT ANIMATIONS
-           ============================================ */
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-12px); }
-        }
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0) rotate(0deg); }
-            50% { transform: translateY(-18px) rotate(3deg); }
-        }
-        @keyframes gradientShift {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-        @keyframes glowPulse {
-            0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); }
-            50% { box-shadow: 0 0 45px rgba(59, 130, 246, 0.8), 0 0 80px rgba(139, 92, 246, 0.4); }
-        }
-        @keyframes shimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-        @keyframes rotateSlow {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        @keyframes bounceIn {
-            0% { opacity: 0; transform: scale(0.5); }
-            60% { opacity: 1; transform: scale(1.08); }
-            100% { transform: scale(1); }
-        }
-        @keyframes slideUpIn {
-            from { opacity: 0; transform: translateY(40px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes wiggle {
-            0%, 100% { transform: rotate(0deg); }
-            25% { transform: rotate(-4deg); }
-            75% { transform: rotate(4deg); }
-        }
+.links{display:grid;gap:12px;max-width:620px;margin:0 auto}
+.link-row{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-radius:18px;transition:transform .3s var(--ease),background .3s}
+.link-row:hover{transform:translateX(6px);background:var(--surface-2)}
+.link-row .l{display:flex;align-items:center;gap:14px;font-weight:600}
+.link-row .l i{font-size:20px;width:26px;text-align:center}
 
-        /* Animated background gradient when animations ON */
-        body:not(.no-anim) {
-            background-image: linear-gradient(135deg, transparent, rgba(59,130,246,0.04), transparent, rgba(139,92,246,0.04), transparent);
-            background-size: 400% 400%;
-            animation: gradientShift 18s ease infinite;
-        }
+.job{max-width:640px;margin:0 auto;padding:34px;border-radius:var(--radius);display:flex;flex-direction:column;gap:16px}
+.job img{height:180px;width:100%;object-fit:cover;border-radius:16px}
+.job h3{font-size:24px;font-weight:800}
+.job p{color:var(--muted);line-height:1.7}
+.pill{align-self:flex-start;background:#22c55e;color:#fff;font-weight:700;font-size:13px;padding:6px 16px;border-radius:999px}
 
-        .glass-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
-            will-change: transform;
-        }
-        .dark .glass-card {
-            background: rgba(20, 20, 20, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        .neon-logo {
-            text-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6;
-            animation: pulse 3s infinite ease-in-out;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.8; }
-        }
-        .nav-link {
-            position: relative;
-            cursor: pointer;
-        }
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 0;
-            height: 2px;
-            background: #3b82f6;
-            transition: width 0.3s ease;
-        }
-        .nav-link:hover::after { width: 100%; }
-        #mobile-menu {
-            transition: transform 0.3s ease-in-out;
-        }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+.fab{position:fixed;bottom:24px;left:24px;z-index:70;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px rgba(59,130,246,.45);transition:transform .3s var(--ease)}
+.fab:hover{transform:scale(1.07)}
+.fab .count{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg);padding:0 5px}
+.news-panel{position:fixed;bottom:96px;left:24px;width:360px;max-width:calc(100vw - 48px);max-height:460px;z-index:69;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;opacity:0;transform:translateY(16px) scale(.98);pointer-events:none;transition:opacity .3s var(--ease),transform .35s var(--ease);background:var(--surface-2);border:1px solid var(--border);box-shadow:var(--shadow)}
+.news-panel.open{opacity:1;transform:none;pointer-events:auto}
+.news-head{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:700;border-bottom:1px solid var(--border)}
+.news-list{overflow-y:auto;padding:10px}
+.news-item{display:flex;gap:12px;padding:12px;border-radius:14px;cursor:pointer;transition:background .25s}
+.news-item:hover{background:var(--surface)}
+.news-item .thumbph{width:52px;height:52px;border-radius:12px;background:var(--surface);flex-shrink:0;display:grid;place-items:center;font-size:22px;color:var(--accent)}
+.news-item img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0}
+.news-item .t{font-weight:700;font-size:13px;margin-bottom:3px}
+.news-item .d{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-item .m{font-size:11px;color:var(--muted);opacity:.7;margin-top:4px}
 
-        .btn-primary {
-            background: linear-gradient(135deg, #3b82f6, #6366f1, #8b5cf6, #3b82f6);
-            background-size: 300% 300%;
-            color: white;
-            padding: 12px 28px;
-            border-radius: 100px;
-            font-weight: 600;
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            will-change: transform;
-        }
-        body:not(.no-anim) .btn-primary {
-            animation: gradientShift 6s ease infinite;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 8px 30px rgba(59, 130, 246, 0.5);
-        }
-        .btn-primary:active { transform: scale(0.96); }
+.modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-card{max-width:520px;width:100%;padding:30px;border-radius:28px;background:var(--surface-2);border:1px solid var(--border);box-shadow:var(--shadow);position:relative;max-height:90vh;overflow:auto}
+.modal-card img{width:100%;max-height:200px;object-fit:cover;border-radius:16px;margin-bottom:16px}
+.modal-card h2{font-size:24px;font-weight:800;margin-bottom:10px}
+.modal-card p{color:var(--muted);line-height:1.7;white-space:pre-wrap;margin-bottom:18px}
+.modal-card .x{position:absolute;top:14px;right:18px;font-size:26px;opacity:.6}
+.modal-card .x:hover{opacity:1}
 
-        /* Gold Button */
-        .btn-gold {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #fbbf24, #f59e0b);
-            background-size: 300% 300%;
-            color: white;
-            padding: 12px 28px;
-            border-radius: 100px;
-            font-weight: 700;
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
-            box-shadow: 0 8px 30px rgba(250, 204, 21, 0.4);
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-            will-change: transform;
-        }
-        body:not(.no-anim) .btn-gold {
-            animation: gradientShift 5s ease infinite;
-        }
-        .btn-gold:hover {
-            transform: translateY(-3px) scale(1.03);
-            box-shadow: 0 14px 45px rgba(250, 204, 21, 0.6);
-        }
-        .btn-gold:active { transform: scale(0.95); }
+.settings{max-width:460px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.set-row:last-child{border-bottom:0}
+.set-row .lbl b{display:block;font-size:15px}
+.set-row .lbl span{font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px}
+.seg button{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);transition:all .25s}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.toggle{width:52px;height:30px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);position:relative;transition:background .3s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .35s var(--ease)}
+.toggle.on{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.toggle.on::after{transform:translateX(22px)}
 
-        /* MSZ Team Card */
-        .msz-team-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: 24px;
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(250, 204, 21, 0.3);
-            box-shadow: 0 8px 40px rgba(250, 204, 21, 0.15);
-            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
-            will-change: transform;
-        }
-        .dark .msz-team-card {
-            background: rgba(20, 20, 20, 0.7);
-            border-color: rgba(250, 204, 21, 0.2);
-        }
-        .msz-team-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 20px 60px rgba(250, 204, 21, 0.3);
-        }
-        .msz-team-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.1), transparent);
-            transition: left 0.7s ease;
-            pointer-events: none;
-        }
-        .msz-team-card:hover::before { left: 100%; }
-        .msz-team-card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 6px; height: 100%;
-            background: linear-gradient(180deg, #facc15, #f59e0b, #facc15);
-            background-size: 100% 200%;
-            animation: goldShine 3s ease infinite;
-        }
-        @keyframes goldShine {
-            0%, 100% { background-position: 0% 0%; }
-            50% { background-position: 0% 100%; }
-        }
-        .gold-gradient-text {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #fbbf24, #f59e0b);
-            background-size: 200% 200%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: goldTextFlow 4s ease infinite;
-        }
-        @keyframes goldTextFlow {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-        .gold-icon-circle {
-            background: linear-gradient(135deg, #facc15, #f59e0b);
-            box-shadow: 0 8px 30px rgba(250, 204, 21, 0.5), inset 0 -2px 10px rgba(180, 83, 9, 0.3);
-        }
-        .gold-sparkle {
-            position: absolute;
-            width: 4px; height: 4px;
-            background: #facc15;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #facc15, 0 0 16px #f59e0b;
-            animation: sparkle 2.5s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes sparkle {
-            0%, 100% { opacity: 0; transform: scale(0.5); }
-            50% { opacity: 1; transform: scale(1.3); }
-        }
+.toast{position:fixed;top:92px;left:50%;transform:translate(-50%,-14px);z-index:95;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));opacity:0;pointer-events:none;transition:all .35s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
-        .news-popup {
-            position: fixed;
-            bottom: 30px;
-            left: 30px;
-            z-index: 999;
-        }
-        .news-trigger {
-            width: 65px; height: 65px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            box-shadow: 0 8px 32px rgba(59, 130, 246, 0.4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
-            border: 2px solid rgba(255,255,255,0.2);
-            position: relative;
-            will-change: transform;
-        }
-        body:not(.no-anim) .news-trigger {
-            animation: glowPulse 3s ease-in-out infinite;
-        }
-        .news-trigger:hover {
-            transform: scale(1.08);
-            box-shadow: 0 12px 40px rgba(59, 130, 246, 0.6);
-        }
-        .news-trigger:active { transform: scale(0.92); }
-        .news-trigger i {
-            font-size: 26px;
-            color: white;
-        }
-        .news-badge {
-            position: absolute;
-            top: -5px; right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 10px;
-            font-weight: bold;
-            width: 22px; height: 22px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 2px solid white;
-        }
-        body:not(.no-anim) .news-badge {
-            animation: pulse 1.8s ease-in-out infinite;
-        }
-        .news-panel {
-            position: fixed;
-            bottom: 110px;
-            left: 30px;
-            width: 380px;
-            max-height: 480px;
-            background: rgba(255,255,255,0.95);
-            backdrop-filter: blur(16px);
-            border-radius: 24px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            border: 1px solid rgba(255,255,255,0.2);
-            overflow: hidden;
-            z-index: 998;
-            transform: translateY(20px);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-            will-change: transform, opacity;
-        }
-        .dark .news-panel {
-            background: rgba(20,20,20,0.95);
-            border-color: rgba(255,255,255,0.05);
-        }
-        .news-panel.active {
-            transform: translateY(0);
-            opacity: 1;
-            pointer-events: all;
-        }
-        .news-panel-header {
-            padding: 16px 20px;
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: bold;
-            flex-shrink: 0;
-        }
-        .news-close {
-            cursor: pointer;
-            opacity: 0.7;
-            transition: opacity 0.2s ease;
-            padding: 4px 8px;
-            border-radius: 8px;
-            background: rgba(255,255,255,0.1);
-        }
-        .news-close:hover { opacity: 1; }
-        .news-list {
-            padding: 10px 14px 14px 14px;
-            max-height: 360px;
-            overflow-y: auto;
-        }
-        .news-item {
-            padding: 12px 14px;
-            border-radius: 12px;
-            margin-bottom: 8px;
-            background: rgba(0,0,0,0.03);
-            transition: background 0.2s ease, transform 0.2s ease;
-            cursor: pointer;
-            display: flex;
-            gap: 12px;
-            align-items: flex-start;
-            will-change: transform;
-        }
-        .dark .news-item { background: rgba(255,255,255,0.03); }
-        .news-item:hover {
-            background: rgba(59, 130, 246, 0.08);
-            transform: translateX(4px);
-        }
-        .news-item-img {
-            width: 52px; height: 52px;
-            border-radius: 10px;
-            object-fit: cover;
-            flex-shrink: 0;
-            background: #e5e7eb;
-        }
-        .dark .news-item-img { background: #374151; }
-        .news-item-content { flex: 1; min-width: 0; }
-        .news-item-title {
-            font-weight: 600;
-            font-size: 13px;
-            margin-bottom: 3px;
-            line-height: 1.3;
-        }
-        .news-item-desc {
-            font-size: 12px;
-            opacity: 0.6;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            line-height: 1.3;
-        }
-        .news-item-date {
-            font-size: 10px;
-            opacity: 0.4;
-            margin-top: 3px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .news-item-tag {
-            display: inline-block;
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 2px 8px;
-            border-radius: 100px;
-            margin-bottom: 4px;
-        }
-        .news-item-tag.hot { background: #ef4444; color: white; }
-        .news-item-tag.new { background: #22c55e; color: white; }
-        .news-item-tag.update { background: #3b82f6; color: white; }
-        .loading-spinner {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 30px 0;
-            gap: 12px;
-        }
-        .loading-spinner i {
-            font-size: 28px;
-            color: #3b82f6;
-        }
+footer{text-align:center;padding:40px 24px 120px;color:var(--muted);font-size:14px}
+footer .soc{display:flex;justify-content:center;gap:22px;margin-top:14px;font-size:20px}
+footer .soc a{transition:transform .25s var(--ease),color .25s}
+footer .soc a:hover{transform:translateY(-3px);color:var(--accent)}
+.svg-ico{display:inline-block;vertical-align:middle;flex-shrink:0}
+.bg-photo{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:url('bgopaks.png');background-size:cover;background-position:center;opacity:.12}
+[data-quality="low"] .bg-photo{display:none}
 
-        .news-modal {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(8px);
-            z-index: 9999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .news-modal.active {
-            display: flex;
-        }
-        .news-modal-content {
-            max-width: 560px;
-            width: 100%;
-            max-height: 90vh;
-            overflow-y: auto;
-            background: rgba(255,255,255,0.98);
-            backdrop-filter: blur(16px);
-            border-radius: 28px;
-            padding: 32px;
-            box-shadow: 0 30px 80px rgba(0,0,0,0.4);
-            border: 1px solid rgba(255,255,255,0.2);
-            position: relative;
-            animation: modalFade 0.25s ease;
-        }
-        @keyframes modalFade {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        .dark .news-modal-content {
-            background: rgba(20,20,20,0.98);
-            border-color: rgba(255,255,255,0.05);
-        }
-        .news-modal-close {
-            position: absolute;
-            top: 14px;
-            right: 18px;
-            font-size: 26px;
-            cursor: pointer;
-            opacity: 0.5;
-            transition: opacity 0.2s ease;
-            background: none;
-            border: none;
-            color: inherit;
-        }
-        .news-modal-close:hover { opacity: 1; }
-        .news-modal-img {
-            width: 100%;
-            max-height: 220px;
-            object-fit: cover;
-            border-radius: 16px;
-            margin-bottom: 18px;
-        }
-        .news-modal-title {
-            font-size: 24px;
-            font-weight: 800;
-            margin-bottom: 12px;
-            line-height: 1.3;
-        }
-        .news-modal-desc {
-            font-size: 15px;
-            line-height: 1.7;
-            opacity: 0.8;
-            margin-bottom: 16px;
-            white-space: pre-wrap;
-        }
-        .news-modal-date {
-            font-size: 12px;
-            opacity: 0.4;
-            margin-bottom: 18px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .news-modal-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 22px;
-            border-radius: 100px;
-            background: linear-gradient(135deg, #3b82f6, #6366f1);
-            color: white;
-            text-decoration: none;
-            font-weight: 600;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            border: none;
-            cursor: pointer;
-            will-change: transform;
-        }
-        .news-modal-link:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4);
-        }
-        .news-modal-link.disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
-        .modal-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
+.insta{position:fixed;bottom:24px;right:24px;z-index:70;display:none;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;color:#fff;font-weight:700;font-size:14px;background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);box-shadow:0 10px 30px rgba(220,39,67,.4);transition:transform .3s var(--ease)}
+.insta:hover{transform:translateY(-2px) scale(1.04)}
+.insta.show{display:flex}
 
-        /* Job Cards */
-        .job-card {
-            background: rgba(255,255,255,0.7);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.3);
-            border-radius: 24px;
-            padding: 24px;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        .dark .job-card {
-            background: rgba(20, 20, 20, 0.6);
-            border-color: rgba(255, 255, 255, 0.05);
-        }
-        .job-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 60px rgba(59, 130, 246, 0.15);
-        }
-        .job-card .job-img {
-            width: 100%;
-            height: 160px;
-            object-fit: cover;
-            border-radius: 16px;
-            background: #e5e7eb;
-        }
-        .dark .job-card .job-img {
-            background: #374151;
-        }
-        .job-card .job-title {
-            font-size: 20px;
-            font-weight: 700;
-        }
-        .job-card .job-desc {
-            font-size: 14px;
-            opacity: 0.7;
-            line-height: 1.6;
-        }
-        .job-card .job-price {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #22c55e;
-            color: white;
-            font-weight: 700;
-            font-size: 15px;
-            padding: 6px 18px;
-            border-radius: 100px;
-            align-self: flex-start;
-        }
-        .job-card .job-price i {
-            font-size: 14px;
-        }
-        .job-card .job-contact {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 4px;
-        }
-        .job-card .job-contact a {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 18px;
-            border-radius: 100px;
-            background: linear-gradient(135deg, #3b82f6, #6366f1);
-            color: white;
-            font-weight: 600;
-            font-size: 13px;
-            text-decoration: none;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .job-card .job-contact a:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4);
-        }
-
-        /* Floating Instagram */
-        .insta-float {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            z-index: 999;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-            background-size: 300% 300%;
-            color: white;
-            padding: 12px 22px;
-            border-radius: 100px;
-            font-weight: 700;
-            font-size: 14px;
-            text-decoration: none;
-            box-shadow: 0 8px 32px rgba(220, 39, 67, 0.4);
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
-            will-change: transform;
-        }
-        body:not(.no-anim) .insta-float {
-            animation: gradientShift 5s ease infinite, float 3.5s ease-in-out infinite;
-        }
-        .insta-float:hover {
-            transform: scale(1.06) translateY(-2px);
-            box-shadow: 0 12px 40px rgba(220, 39, 67, 0.6);
-        }
-        .insta-float:active {
-            transform: scale(0.95);
-        }
-        .insta-float i {
-            font-size: 22px;
-        }
-        .insta-float .insta-text {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.1;
-        }
-        .insta-float .insta-text .insta-name {
-            font-size: 13px;
-            opacity: 0.9;
-        }
-        .insta-float .insta-text .insta-cta {
-            font-size: 11px;
-            opacity: 0.7;
-            font-weight: 400;
-        }
-        @media (max-width: 640px) {
-            .insta-float {
-                bottom: 20px;
-                right: 20px;
-                padding: 10px 16px;
-            }
-            .insta-float .insta-text .insta-cta {
-                display: none;
-            }
-            .insta-float i {
-                font-size: 20px;
-            }
-            .news-panel {
-                width: calc(100% - 40px);
-                left: 20px;
-                bottom: 100px;
-            }
-            .news-popup {
-                bottom: 20px;
-                left: 20px;
-            }
-        }
-
-        /* Category Tabs */
-        .category-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            justify-content: center;
-            margin-bottom: 32px;
-        }
-        .category-tab {
-            padding: 10px 24px;
-            border-radius: 100px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            border: 2px solid rgba(59, 130, 246, 0.3);
-            background: transparent;
-            color: inherit;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .category-tab:hover {
-            border-color: #3b82f6;
-            background: rgba(59, 130, 246, 0.1);
-            transform: translateY(-2px);
-        }
-        .category-tab.active {
-            background: linear-gradient(135deg, #3b82f6, #6366f1);
-            color: white;
-            border-color: transparent;
-            box-shadow: 0 6px 24px rgba(59, 130, 246, 0.4);
-        }
-        .category-tab i {
-            font-size: 15px;
-        }
-        .project-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
-        }
-        .project-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 20px;
-            padding: 22px;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .dark .project-card {
-            background: rgba(20, 20, 20, 0.6);
-            border-color: rgba(255, 255, 255, 0.05);
-        }
-        .project-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 50px rgba(59, 130, 246, 0.15);
-        }
-        .project-card .project-icon {
-            font-size: 32px;
-            color: #3b82f6;
-            opacity: 0.85;
-        }
-        .project-card .project-title {
-            font-size: 18px;
-            font-weight: 700;
-        }
-        .project-card .project-desc {
-            font-size: 13px;
-            opacity: 0.7;
-            line-height: 1.5;
-            flex: 1;
-        }
-        .project-card .project-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 600;
-            font-size: 13px;
-            color: #3b82f6;
-            margin-top: 4px;
-        }
-        .project-card .project-link i {
-            transition: transform 0.25s ease;
-        }
-        .project-card:hover .project-link i {
-            transform: translateX(4px);
-        }
-        .project-card .project-badge {
-            position: absolute;
-            top: 14px;
-            right: 14px;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 3px 10px;
-            border-radius: 100px;
-        }
-        .project-badge.soon {
-            background: #f59e0b;
-            color: white;
-        }
-        .project-badge.new-badge {
-            background: #22c55e;
-            color: white;
-        }
-        .project-badge.hot-badge {
-            background: #ef4444;
-            color: white;
-        }
-
-        /* ============================================
-           ANIMATION SWITCH (top-left)
-           ============================================ */
-        .anim-switch {
-            position: fixed;
-            top: 14px;
-            left: 16px;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 16px 8px 8px;
-            border-radius: 100px;
-            background: rgba(255, 255, 255, 0.75);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            box-shadow: 0 8px 30px rgba(59, 130, 246, 0.15);
-            cursor: pointer;
-            user-select: none;
-            transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.3s ease;
-            will-change: transform;
-        }
-        .dark .anim-switch {
-            background: rgba(20, 20, 20, 0.8);
-            border-color: rgba(96, 165, 250, 0.3);
-        }
-        body:not(.no-anim) .anim-switch {
-            animation: glowPulse 4s ease-in-out infinite;
-        }
-        .anim-switch:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 12px 40px rgba(59, 130, 246, 0.35);
-        }
-        .anim-switch-track {
-            position: relative;
-            width: 48px;
-            height: 26px;
-            border-radius: 100px;
-            background: linear-gradient(135deg, #cbd5e1, #94a3b8);
-            transition: background 0.3s ease;
-            flex-shrink: 0;
-            box-shadow: inset 0 2px 6px rgba(0,0,0,0.15);
-        }
-        .anim-switch.on .anim-switch-track {
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            box-shadow: inset 0 2px 6px rgba(0,0,0,0.15), 0 0 20px rgba(59, 130, 246, 0.5);
-        }
-        .anim-switch-thumb {
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: white;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-            transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            color: #3b82f6;
-        }
-        .anim-switch.on .anim-switch-thumb {
-            left: 25px;
-            color: #8b5cf6;
-        }
-        .anim-switch-thumb i {
-            transition: transform 0.35s ease;
-        }
-        body:not(.no-anim) .anim-switch.on .anim-switch-thumb i {
-            animation: rotateSlow 4s linear infinite;
-        }
-        .anim-switch-label {
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            display: flex;
-            flex-direction: column;
-            line-height: 1.1;
-        }
-        .anim-switch-label .switch-title {
-            font-size: 12px;
-            font-weight: 800;
-            color: #3b82f6;
-        }
-        .dark .anim-switch-label .switch-title {
-            color: #60a5fa;
-        }
-        .anim-switch-label .switch-sub {
-            font-size: 9px;
-            opacity: 0.55;
-            font-weight: 500;
-        }
-        .anim-switch:not(.on) .switch-title { color: #94a3b8; }
-        .dark .anim-switch:not(.on) .switch-title { color: #64748b; }
-        @media (max-width: 640px) {
-            .anim-switch {
-                top: 10px;
-                left: 10px;
-                padding: 6px 12px 6px 6px;
-            }
-            .anim-switch-label .switch-sub { display: none; }
-            .anim-switch-track { width: 42px; height: 24px; }
-            .anim-switch-thumb { width: 18px; height: 18px; }
-            .anim-switch.on .anim-switch-thumb { left: 21px; }
-        }
-
-        /* Animation toggle notification toast */
-        .anim-toast {
-            position: fixed;
-            top: 70px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-20px);
-            z-index: 9999;
-            padding: 10px 22px;
-            border-radius: 100px;
-            font-weight: 600;
-            font-size: 13px;
-            color: white;
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            box-shadow: 0 10px 40px rgba(59, 130, 246, 0.5);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .anim-toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-        .anim-toast.off {
-            background: linear-gradient(135deg, #64748b, #475569);
-        }
-.project-icon-img {
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
-    display: block;
-    margin-bottom: 8px;
-}
-    </style>
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+body.anim-off *,body.anim-off *::before,body.anim-off *::after{transition-duration:0s!important;animation:none!important}
+body.anim-off .reveal{opacity:1;transform:none}
+body.anim-off html{scroll-behavior:auto}
+.page-enter{animation:pageIn .5s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+body.anim-off .page-enter{animation:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
 </head>
-<body class="bg-gray-50 text-gray-900 dark:bg-darkbg dark:text-gray-100">
+<body>
 
-    <div class="bg-overlay"></div>
+<div class="bg-photo" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 
-    <!-- ANIMATION SWITCH - TOP LEFT -->
-    <div class="anim-switch on" id="animSwitch" role="switch" aria-checked="true" tabindex="0" title="Toggle animations">
-        <div class="anim-switch-track">
-            <div class="anim-switch-thumb">
-                <i class="fas fa-magic"></i>
-            </div>
-        </div>
-        <div class="anim-switch-label">
-            <span class="switch-title" id="animSwitchTitle">Animations ON</span>
-            <span class="switch-sub">Click to toggle</span>
-        </div>
+<header id="hdr">
+  <div class="hdr">
+    <div class="logo" id="logo">MS<span>Z</span></div>
+    <nav class="main" id="desktopNav"></nav>
+    <div class="hdr-actions">
+      <button class="icon-btn" id="openSettings" title="Settings" aria-label="Settings"><i class="fas fa-sliders-h"></i></button>
+      <button class="icon-btn" id="menuBtn" aria-label="Menu"><i class="fas fa-bars"></i></button>
     </div>
+  </div>
+</header>
 
-    <header class="fixed top-0 w-full z-50 glass-card">
-        <div class="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
-            <h1 class="text-3xl font-extrabold neon-logo cursor-pointer tracking-tighter text-blue-600 dark:text-blue-400 ml-32 md:ml-44" id="logo-theme-toggle">MSZ</h1>
-            <nav class="hidden md:flex space-x-8 font-semibold text-sm items-center">
-                <span class="nav-link" onclick="updateUI('home')">Home</span>
-                <span class="nav-link" onclick="updateUI('about')">About Me</span>
-                <span class="nav-link" onclick="updateUI('experiences')">Experience</span>
-                <span class="nav-link" onclick="updateUI('portfolio')">Portfolio</span>
-                <span class="nav-link" onclick="updateUI('contact')">Contact</span>
-                <span class="nav-link" onclick="updateUI('html')">HTML</span>
-                <span class="nav-link font-bold text-blue-600 dark:text-blue-400" onclick="updateUI('jobs')">💼 Jobs</span>
-            </nav>
-            <button id="menu-btn" class="md:hidden text-2xl focus:outline-none"><i class="fas fa-bars"></i></button>
-            <div class="text-sm opacity-50 hidden md:block">Burak</div>
-        </div>
-    </header>
+<div class="mmenu" id="mmenu">
+  <button class="icon-btn close" id="closeMenu" aria-label="Close"><i class="fas fa-times"></i></button>
+  <div id="mobileNav" style="display:flex;flex-direction:column;gap:22px;align-items:center"></div>
+</div>
 
-    <div id="mobile-menu" class="fixed inset-0 z-40 bg-white dark:bg-darkbg flex flex-col items-center justify-center space-y-8 text-2xl font-bold translate-x-full md:hidden">
-        <button id="close-menu" class="absolute top-6 right-6 text-3xl">&times;</button>
-        <span onclick="toggleMenu(); updateUI('home')">Home</span>
-        <span onclick="toggleMenu(); updateUI('about')">About Me</span>
-        <span onclick="toggleMenu(); updateUI('experiences')">Experience</span>
-        <span onclick="toggleMenu(); updateUI('portfolio')">Portfolio</span>
-        <span onclick="toggleMenu(); updateUI('contact')">Contact</span>
-        <span onclick="toggleMenu(); updateUI('html')">HTML</span>
-        <span onclick="toggleMenu(); updateUI('jobs')" class="text-blue-600">💼 Jobs</span>
+<main id="app"></main>
+
+<footer>
+  <div>&copy; 2025 Burak · All rights reserved</div>
+  <div class="soc">
+    <a href="https://instagram.com/burak_msz" target="_blank" rel="noopener" aria-label="Instagram"><svg class="svg-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+    <a href="https://youtube.com/@msz-burak" target="_blank" rel="noopener" aria-label="YouTube"><svg class="svg-ico" viewBox="0 0 24 24" width="24" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg></a>
+    <a href="https://mail.google.com/mail/?view=cm&to=burakbilec123%40gmail.com" target="_blank" rel="noopener" aria-label="Gmail"><svg class="svg-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>
+  </div>
+</footer>
+
+<a class="insta" id="insta" href="https://instagram.com/burak_msz" target="_blank" rel="noopener"><svg class="svg-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> @burak_msz</a>
+
+<button class="fab" id="newsFab" aria-label="Highlights"><i class="fas fa-newspaper"></i><span class="count" id="newsCount">0</span></button>
+<div class="news-panel" id="newsPanel">
+  <div class="news-head"><span><i class="fas fa-bullhorn" style="margin-right:8px;color:var(--accent)"></i>Highlights</span><button id="newsClose" aria-label="Close"><i class="fas fa-times"></i></button></div>
+  <div class="news-list" id="newsList"></div>
+</div>
+
+<div class="modal" id="newsModal">
+  <div class="modal-card">
+    <button class="x" id="modalX" aria-label="Close">&times;</button>
+    <img id="mImg" alt="">
+    <h2 id="mTitle"></h2>
+    <p id="mDesc"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn small" id="mLink" target="_blank"><i class="fas fa-external-link-alt"></i> View details</a>
+      <button class="btn ghost small" id="mClose">Close</button>
     </div>
+  </div>
+</div>
 
-    <main id="app-content" class="pt-28 pb-16 px-6 max-w-6xl mx-auto min-h-screen"></main>
-
-    <footer class="py-8 text-center glass-card border-t dark:border-gray-800">
-        <p class="opacity-70 text-sm">&copy; 2025 Burak. All Rights Reserved.</p>
-        <div class="mt-3 flex justify-center space-x-6 text-xl">
-            <a href="https://instagram.com/burak_msz" target="_blank" class="hover:text-blue-500 transition-colors"><i class="fab fa-instagram"></i></a>
-            <a href="https://youtube.com/@msz-burak" target="_blank" class="hover:text-red-500 transition-colors"><i class="fab fa-youtube"></i></a>
-            <a href="mailto:burakbilec123@gmail.com" class="hover:text-blue-400 transition-colors"><i class="fas fa-envelope"></i></a>
-        </div>
-    </footer>
-
-    <!-- Floating Instagram Button - ONLY ON JOBS PAGE -->
-    <a href="https://instagram.com/burak_msz" target="_blank" id="instaFloat" class="insta-float" style="display:none;">
-        <i class="fab fa-instagram"></i>
-        <div class="insta-text">
-            <span class="insta-name">@burak_msz</span>
-            <span class="insta-cta">DM for work</span>
-        </div>
-    </a>
-
-    <div class="news-popup">
-        <div class="news-trigger" id="newsTrigger">
-            <i class="fas fa-newspaper"></i>
-            <span class="news-badge" id="newsBadge">0</span>
-        </div>
+<div class="modal" id="settingsModal">
+  <div class="modal-card settings">
+    <button class="x" id="setX" aria-label="Close">&times;</button>
+    <h2 style="font-size:22px;font-weight:800;margin-bottom:6px">Settings</h2>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:12px">Tune the look to your device.</p>
+    <div class="set-row">
+      <div class="lbl"><b>Animations</b><span>Motion, transitions and ambient effects</span></div>
+      <button class="toggle" id="animToggle" role="switch" aria-label="Animations"></button>
     </div>
-
-    <div class="news-panel" id="newsPanel">
-        <div class="news-panel-header">
-            <span><i class="fas fa-bullhorn mr-2"></i> Highlights</span>
-            <span class="news-close" id="newsClose"><i class="fas fa-times"></i></span>
-        </div>
-        <div class="news-list" id="newsList">
-            <div class="loading-spinner">
-                <i class="fas fa-spinner fa-spin"></i>
-                <span>Loading news...</span>
-            </div>
-        </div>
+    <div class="set-row">
+      <div class="lbl"><b>Graphics quality</b><span>Lower is faster on older devices</span></div>
+      <div class="seg" id="qualitySeg">
+        <button data-q="low">Low</button>
+        <button data-q="medium">Med</button>
+        <button data-q="high">High</button>
+      </div>
     </div>
-
-    <div class="news-modal" id="newsModal">
-        <div class="news-modal-content">
-            <button class="news-modal-close" onclick="modalKapat()">&times;</button>
-            <img class="news-modal-img" id="modalImg" src="" alt="News image">
-            <div class="news-modal-title" id="modalTitle">Title</div>
-            <div class="news-modal-desc" id="modalDesc">Description</div>
-            <div class="news-modal-date" id="modalDate">
-                <i class="far fa-clock"></i> <span id="modalDateText">Date</span>
-            </div>
-            <div class="modal-buttons">
-                <a class="news-modal-link" id="modalLink" href="#" target="_blank">
-                    <i class="fas fa-external-link-alt"></i> View Details
-                </a>
-                <button class="btn-primary" onclick="modalKapat()" style="padding:10px 22px; font-size:14px;">
-                    <i class="fas fa-times"></i> Close
-                </button>
-            </div>
-        </div>
+    <div class="set-row">
+      <div class="lbl"><b>Theme</b><span>Dark or light interface</span></div>
+      <div class="seg" id="themeSeg">
+        <button data-t="dark">Dark</button>
+        <button data-t="light">Light</button>
+      </div>
     </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px">Tip: press <b>A</b> to toggle animations quickly.</p>
+  </div>
+</div>
 
-    <!-- Toast for animation toggle -->
-    <div class="anim-toast" id="animToast">
-        <i class="fas fa-magic"></i>
-        <span id="animToastText">Animations enabled</span>
-    </div>
+<div class="toast" id="toast"></div>
 
-    <script>
-        // ========== NEWS ==========
-        const news = [
-            {
-                id: 1,
-                title: "NEW PROJECTS IN EXPERIENCES",
-                summary: "Check out cengO and MSZ Media! I'm waiting for you!",
-                detail: "Hi guys. These are my projects. CengO chat, a roomly chat site, like Discord. MSZ Media, social media like X. Go to experiences.",
-                date: "2026-09-14",
-                link: "https://burak-code.github.io/cengo/",
-                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRB28Iq68g69lkNltz3n_CcrfkJC7OpQlwU86t_Iflz5A&s=10",
-                tag: "new"
-            },
-            {
-                id: 2,
-                title: "MSZ HIRING",
-                summary: "Go to Jobs section for hiring!",
-                detail: "MSZ is hiring anyone. Because we are going to be a real company. But I am alone. And I need teammates.",
-                date: "2026-09-14",
-                link: "https://www.instagram.com/burak_msz/",
-                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQnfEnY47lE7rjQ4unut4v59C1ys0Qb5ExanfIGUZBuTQ&s=10",
-                tag: "new"
-            },
-            {
-                id: 3,
-                title: "END OF MSZ TOURNAMENT - EFOOTBALL",
-                summary: "Last Efootball Tournament.",
-                detail: "This is the last tournament with efootball. We are going to haxball. Because efootball is not working on any device. And this is not the talent. We are going for raw talent.",
-                date: "2026-09-14",
-                link: "html/tournament.html",
-                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSCxrioHi33E9aWS5_UxmDOPmopaPk9T65zd7t01yPf1g&s=10",
-                tag: "hot"
-            },
-            {
-                id: 4,
-                title: "PIXEL CRAFT GAME!",
-                summary: "Open world + multiplayer.",
-                detail: "This is the multiplayer open world game. It has an economy and space.",
-                date: "2026-09-27",
-                link: "https://burak-code.github.io/pixel-craft/",
-                image: "🛻",
-                tag: "hot"
-            },
-        ];
+<script>
+const NEWS = [
+  { id:1, title:"MSZ WORLD RP", summary:"FREE AND MULTİ!", detail:"It's multiplayer world rp game!.", date:"2026-09-14", link:"https://burak-code.github.io/msz-world-rp/", image:"", icon:"fa-star", tag:"new" },
+];
 
-        // ========== ANIMATION SWITCH ==========
-        const animSwitch = document.getElementById('animSwitch');
-        const animSwitchTitle = document.getElementById('animSwitchTitle');
-        const animToast = document.getElementById('animToast');
-        const animToastText = document.getElementById('animToastText');
+const CATS = [
+  { id:"all", label:"All", icon:"fa-th-large" },
+  { id:"games", label:"Games", icon:"fa-gamepad" },
+  { id:"social", label:"Social", icon:"fa-comments" },
+  { id:"tools", label:"Tools", icon:"fa-tools" },
+  { id:"ai", label:"AI & Tech", icon:"fa-robot" },
+  { id:"sports", label:"Sports", icon:"fa-futbol" }
+];
 
-        let animationsEnabled = localStorage.getItem('msz_animations') !== 'off';
+const PROJECTS = [
+  { title:"Ant Squid Game", ver:"v1.4", desc:"Squid Game inspired ant game.", link:"https://burak-code.github.io/sq-ants/", icon:"fa-bug", cat:"games", badge:"new" },
+  { title:"MSZ: World RP 1939", ver:"v2.6", desc:"Roleplay world set in 1939.", link:"https://burak-code.github.io/msz-world-rp/", icon:"fa-globe-europe", cat:"games", badge:"new" },
+  { title:"PİXEL-ART", ver:"v1.4", desc:"Pixel world. Paint and create.", link:"https://burak-code.github.io/msz/html/msz_pixel.html", icon:"fa-palette", cat:"games", badge:"update" },
+  { title:"SimSiyaset", desc:"Multiplayer strategy game.", link:"html/SimSiyaset.html", icon:"fa-landmark", cat:"games" },
+  { title:"Pixel Craft", desc:"2D open world multiplayer with an economy.", link:"https://burak-code.github.io/pixel-craft/", icon:"fa-cubes", cat:"games", badge:"hot" },
+  { title:"Online Chess", desc:"Chess with online rooms.", link:"html/satranç.html", icon:"fa-chess", cat:"games" },
+  { title:"Stumble Boys", desc:"Smooth HTML platform game.", link:"https://burak-code.github.io/stumble-boys/", icon:"fa-running", cat:"games" },
+  { title:"Flag Quiz", desc:"Geography game with a ranking system.", link:"html/oyun1.html", icon:"fa-flag", cat:"games" },
+  { title:"Score Game", desc:"Mouse and speed mini game.", link:"html/plazma.html", icon:"fa-bolt", cat:"games" },
+  { title:"cengO", desc:"Free chat rooms with Discord-like features.", link:"https://burak-code.github.io/cengo/", icon:"fa-comment-dots", image:"https://raw.githubusercontent.com/Burak-code/cengo/refs/heads/main/cengo.jpg", cat:"social", badge:"new" },
+  { title:"MSZ Medya", desc:"A social media platform, built by me.", link:"https://burak-code.github.io/msz-medya/", icon:"fa-share-alt", cat:"social", badge:"new" },
+  { title:"MSZ Trade", desc:"Economy-focused strategy simulation.", link:"html/oyun2.html", icon:"fa-chart-line", cat:"tools" },
+  { title:"University Planner", desc:"Digital assistant for students.", link:"html/oyun3.html", icon:"fa-university", cat:"tools" },
+  { title:"Sunum", desc:"Presentation project.", link:"https://burak-code.github.io/sunum/", icon:"fa-presentation", cat:"tools", badge:"new" },
+  { title:"MSZ AI", desc:"Free, up-to-date AI assistant.", link:"https://burak-code.github.io/msz_ai/", icon:"fa-robot", image:"https://burak-code.github.io/msz_ai/favicon.png", cat:"ai" },
+  { title:"Game Studio", desc:"Foundations of the studio of the future.", link:"#", icon:"fa-rocket", cat:"ai", badge:"soon" },
+  { title:"Tournament", desc:"The final tournament. Play your dream teams.", link:"html/tournament.html", icon:"fa-futbol", cat:"sports", badge:"hot" },
+  { title:"Team Manager", desc:"Lead a national football team on a World Cup journey.", link:"html/team-menager.html", icon:"fa-futbol", cat:"sports" }
+];
 
-        function applyAnimationState() {
-            const html = document.documentElement;
-            const body = document.body;
+const HTML_DEMOS = [
+  { title:"CV", file:"html/ito.chef.html", img:"https://st2.depositphotos.com/1967477/8956/v/450/depositphotos_89562614-stock-illustration-cartoon-funny-italian-chef-cartoon.jpg" },
+  { title:"Restaurant", file:"html/restoran.html", img:"https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&h=400&fit=crop" },
+  { title:"Barber", file:"html/berber.html", img:"https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=600&h=400&fit=crop" },
+  { title:"Sports", file:"html/spor.html", img:"https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&h=400&fit=crop" },
+  { title:"Real Estate", file:"html/emlak.html", img:"https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=600&h=400&fit=crop" },
+  { title:"Photographer", file:"html/fotoğrafçı.html", img:"https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=600&h=400&fit=crop" }
+];
 
-            if (animationsEnabled) {
-                body.classList.remove('no-anim');
-                html.classList.remove('no-anim');
-                animSwitch.classList.add('on');
-                animSwitch.setAttribute('aria-checked', 'true');
-                animSwitchTitle.textContent = 'Animations ON';
-                // Re-enable smooth scroll
-                html.classList.add('scroll-smooth');
-            } else {
-                body.classList.add('no-anim');
-                html.classList.add('no-anim');
-                animSwitch.classList.remove('on');
-                animSwitch.setAttribute('aria-checked', 'false');
-                animSwitchTitle.textContent = 'Animations OFF';
-                html.classList.remove('scroll-smooth');
-            }
-        }
+const PAGES = [
+  { id:"home", label:"Home" },
+  { id:"about", label:"About" },
+  { id:"experiences", label:"Experience" },
+  { id:"portfolio", label:"Goals" },
+  { id:"contact", label:"Contact" },
+  { id:"jobs", label:"Jobs", highlight:true }
+];
 
-        function showToast(text, isOn) {
-            animToastText.textContent = text;
-            animToast.classList.toggle('off', !isOn);
-            animToast.classList.add('show');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                animToast.classList.remove('show');
-            }, 1800);
-        }
+const DEFAULTS = { anim:true, quality:"high", theme:"dark" };
+let settings = { ...DEFAULTS };
+function loadSettings(){ try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("msz_settings")||"{}") }; } catch(e){} }
+function saveSettings(){ try { localStorage.setItem("msz_settings", JSON.stringify(settings)); } catch(e){} }
 
-        function toggleAnimations() {
-            animationsEnabled = !animationsEnabled;
-            localStorage.setItem('msz_animations', animationsEnabled ? 'on' : 'off');
-            applyAnimationState();
-
-            if (animationsEnabled) {
-                showToast('✨ Animations enabled', true);
-                // Trigger scroll reveal reset for extra effect
-                document.querySelectorAll('.reveal').forEach(el => {
-                    el.classList.remove('revealed');
-                });
-                setTimeout(runScrollReveal, 100);
-            } else {
-                showToast('Animations disabled', false);
-            }
-        }
-
-        animSwitch.addEventListener('click', toggleAnimations);
-        animSwitch.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleAnimations();
-            }
-        });
-
-        // ========== SCROLL REVEAL ==========
-        let revealObserver = null;
-
-        function initScrollReveal() {
-            if (revealObserver) revealObserver.disconnect();
-            revealObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('revealed');
-                    }
-                });
-            }, {
-                threshold: 0.12,
-                rootMargin: '0px 0px -40px 0px'
-            });
-
-            document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => {
-                revealObserver.observe(el);
-            });
-        }
-
-        function runScrollReveal() {
-            if (!animationsEnabled) {
-                document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => {
-                    el.classList.add('revealed');
-                });
-                return;
-            }
-            initScrollReveal();
-        }
-
-        // ========== AUTO-INJECT REVEAL CLASSES ==========
-        function autoApplyReveal() {
-            // Cards
-            document.querySelectorAll('.glass-card, .project-card, .job-card, .msz-team-card').forEach((el, i) => {
-                if (!el.classList.contains('reveal') && !el.classList.contains('reveal-scale') && !el.classList.contains('reveal-left') && !el.classList.contains('reveal-right')) {
-                    el.classList.add('reveal');
-                    el.style.transitionDelay = `${Math.min(i * 0.05, 0.4)}s`;
-                }
-            });
-            // Headings
-            document.querySelectorAll('#app-content h2, #app-content h3').forEach((el, i) => {
-                if (!el.classList.contains('reveal')) {
-                    el.classList.add('reveal');
-                    el.style.transitionDelay = `${Math.min(i * 0.06, 0.3)}s`;
-                }
-            });
-            // Category tabs
-            document.querySelectorAll('.category-tab').forEach((el, i) => {
-                if (!el.classList.contains('reveal-scale')) {
-                    el.classList.add('reveal-scale');
-                    el.style.transitionDelay = `${i * 0.05}s`;
-                }
-            });
-        }
-
-        // ========== MSZ TEAM CARD ==========
-        function mszTeamCard(variant = 'default') {
-            if (variant === 'about') {
-                return `
-                    <div class="msz-team-card p-6 md:p-8 mt-8 reveal">
-                        <span class="gold-sparkle" style="top: 15%; left: 8%; animation-delay: 0s;"></span>
-                        <span class="gold-sparkle" style="top: 70%; left: 92%; animation-delay: 0.8s;"></span>
-                        <span class="gold-sparkle" style="top: 30%; left: 95%; animation-delay: 1.5s;"></span>
-                        <span class="gold-sparkle" style="top: 85%; left: 15%; animation-delay: 2.1s;"></span>
-
-                        <div class="flex flex-col md:flex-row items-center gap-6 relative z-10">
-                            <div class="w-20 h-20 rounded-full gold-icon-circle flex items-center justify-center text-4xl flex-shrink-0">
-                                <i class="fas fa-crown text-white drop-shadow-lg"></i>
-                            </div>
-                            <div class="flex-1 text-center md:text-left">
-                                <h3 class="text-2xl md:text-3xl font-extrabold mb-2">
-                                    <span class="gold-gradient-text">TEAM MSZ</span>
-                                </h3>
-                                <p class="opacity-80 mb-4 text-base leading-relaxed">
-                                    Meet the talented crew behind MSZ projects! Developers, creators, and innovators working together.
-                                </p>
-                                <a href="https://burak-code.github.io/msz_ekibi/" target="_blank" class="btn-gold">
-                                    <i class="fas fa-users"></i>
-                                    <span>View MSZ Team</span>
-                                    <i class="fas fa-arrow-right text-xs"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
-            return `
-                <div class="msz-team-card p-8 mt-8 text-center reveal">
-                    <span class="gold-sparkle" style="top: 12%; left: 10%; animation-delay: 0s;"></span>
-                    <span class="gold-sparkle" style="top: 75%; left: 88%; animation-delay: 0.7s;"></span>
-                    <span class="gold-sparkle" style="top: 25%; left: 92%; animation-delay: 1.4s;"></span>
-                    <span class="gold-sparkle" style="top: 88%; left: 18%; animation-delay: 2.0s;"></span>
-                    <span class="gold-sparkle" style="top: 50%; left: 5%; animation-delay: 2.5s;"></span>
-
-                    <div class="relative z-10">
-                        <div class="w-24 h-24 rounded-full gold-icon-circle flex items-center justify-center text-5xl mx-auto mb-5">
-                            <i class="fas fa-crown text-white drop-shadow-lg"></i>
-                        </div>
-                        <h3 class="text-3xl font-extrabold mb-3">
-                            <span class="gold-gradient-text">TEAM MSZ</span>
-                        </h3>
-                        <p class="opacity-80 mb-6 max-w-md mx-auto leading-relaxed">
-                            The MSZ team is here! Meet the people behind the projects and innovations.
-                        </p>
-                        <a href="https://burak-code.github.io/msz_ekibi/" target="_blank" class="btn-gold text-lg">
-                            <i class="fas fa-users"></i>
-                            <span>Visit MSZ Team Page</span>
-                            <i class="fas fa-arrow-right text-sm"></i>
-                        </a>
-                    </div>
-                </div>
-            `;
-        }
-
-        // ========== CATEGORIZED PROJECTS ==========
-        const projectCategories = [
-            { id: "all", label: "All Projects", icon: "fa-th-large" },
-            { id: "games", label: "Games", icon: "fa-gamepad" },
-            { id: "social", label: "Social & Communication", icon: "fa-comments" },
-            { id: "tools", label: "Tools & Utilities", icon: "fa-tools" },
-            { id: "ai", label: "AI & Tech", icon: "fa-robot" },
-            { id: "sports", label: "Sports & Football", icon: "fa-futbol" }
-        ];
-
-        const allProjects = [
-            { title: "SimSiyaset", desc: "Multiplayer strategy game.", link: "html/SimSiyaset.html", icon: "fa-vault", category: "games", badge: "" },
-            { title: "Pixel Craft", desc: "2D open world multiplayer game. Has an economy.", link: "https://burak-code.github.io/pixel-craft/", icon: "fa-pickup", category: "games", badge: "hot" },
-            { title: "Online Chess", desc: "Chess with online rooms.", link: "html/satranç.html", icon: "fa-chess", category: "games", badge: "" },
-            { title: "MSZ Pixel", desc: "Pixel world. Paint and create.", link: "html/msz_pixel.html", icon: "fa-palette", category: "games", badge: "" },
-            { title: "Stumble Boys", desc: "HTML-based, smooth platform game.", link: "https://burak-code.github.io/stumble-boys/", icon: "fa-gamepad", category: "games", badge: "" },
-            { title: "Flag Quiz", desc: "Geography game with ranking system.", link: "html/oyun1.html", icon: "fa-flag", category: "games", badge: "" },
-            { title: "Score Game", desc: "Mouse test and speed-focused mini game.", link: "html/plazma.html", icon: "fa-bolt", category: "games", badge: "" },
-
-            { title: "cengO", desc: "Free chat rooms with Discord-like features.", link: "https://burak-code.github.io/cengo/", icon: "fa-envelope", image: "https://raw.githubusercontent.com/Burak-code/cengo/refs/heads/main/cengo.jpg",category: "social", badge: "new" },
-            { title: "MSZ MEDYA", desc: "A social media platform. Created by me. 100% Turkish...", link: "https://burak-code.github.io/msz-medya/", icon: "fa-phone", category: "social", badge: "new" },
-
-            { title: "MSZ Trade", desc: "Economy-focused strategy simulation.", link: "html/oyun2.html", icon: "fa-chart-line", category: "tools", badge: "" },
-            { title: "University Planner", desc: "Digital assistant for students.", link: "html/oyun3.html", icon: "fa-university", category: "tools", badge: "" },
-
-{ 
-    title: "MSZ AI",
-    desc: "Free and up-to-date artificial intelligence bot.",
-    link: "https://burak-code.github.io/msz_ai/",
-    icon: "fa-robot",
-    image: "https://burak-code.github.io/msz_ai/favicon.png",
-    category: "ai",
-    badge: ""
-},
-            { title: "Game Studio", desc: "The foundations of the game studio of the future.", link: "#", icon: "fa-rocket", category: "ai", badge: "soon" },
-
-            { title: "Tournament", desc: "The final tournament. You can play dream teams.", link: "html/tournament.html", icon: "fa-football", category: "sports", badge: "hot" },
-            { title: "Team Manager", desc: "Manage the national football team on a World Cup journey.", link: "html/team-menager.html", icon: "fa-football", category: "sports", badge: "" },
-        ];
-
-        let activeCategory = "all";
-
-        function filterProjects(category) {
-            activeCategory = category;
-            renderExperiences();
-        }
-
-        // ========== PAGES ==========
-        const pages = {
-            home: `
-                <div class="text-center py-16">
-                    <h2 class="text-4xl md:text-6xl font-extrabold mb-5 leading-tight reveal">Hello, I'm <span class="text-blue-600 dark:text-blue-400">Burak</span>.</h2>
-                    <p class="text-lg md:text-xl opacity-80 max-w-2xl mx-auto mb-8 reveal">A technology enthusiast coding the future. I'm into web development, game design, and every corner of the digital world.</p>
-                    <button onclick="updateUI('experiences')" class="btn-primary reveal-scale">View Projects <i class="fas fa-arrow-right"></i></button>
-                </div>
-            `,
-            about: `
-                <div class="glass-card rounded-3xl p-8 md:p-10 reveal">
-                    <h2 class="text-3xl font-bold mb-6 flex items-center"><i class="fas fa-user-astronaut mr-4 text-blue-500"></i> About Me</h2>
-                    <div class="grid md:grid-cols-2 gap-8 text-base leading-relaxed opacity-90">
-                        <div>
-                            <p class="mb-3">I'm a developer who has stepped into the coding world and is constantly improving myself. My English is at B1-B2 level and I can comfortably browse technical documentation.</p>
-                            <p>I'm active in many areas, from game development to music production, YouTube content creation to web design.</p>
-                        </div>
-                        <div class="bg-blue-500/10 rounded-2xl p-5 border border-blue-500/20">
-                            <h3 class="font-bold text-xl mb-3 text-blue-600 dark:text-blue-400">MSZ Vision</h3>
-                            <p>Above all, unshakeable discipline is required. MSZ is a vision I have established to produce the world's best designs and technologies.</p>
-                        </div>
-                    </div>
-                </div>
-                ${mszTeamCard('about')}
-            `,
-            experiences: `
-                <div class="text-center mb-8 reveal">
-                    <h2 class="text-3xl font-bold mb-2">Digital Experience</h2>
-                    <p class="opacity-60 text-sm">Browse my projects by category</p>
-                </div>
-                <div class="category-tabs" id="categoryTabs">
-                    ${projectCategories.map(cat => `
-                        <button class="category-tab ${cat.id === 'all' ? 'active' : ''}" onclick="filterProjects('${cat.id}')" data-category="${cat.id}">
-                            <i class="fas ${cat.icon}"></i> ${cat.label}
-                        </button>
-                    `).join('')}
-                </div>
-                <div class="project-grid" id="projectGrid"></div>
-            `,
-            portfolio: `
-                <h2 class="text-3xl font-bold mb-8 text-center reveal">MSZ Future Goals</h2>
-                <div class="space-y-6">
-                    <div class="glass-card p-7 rounded-3xl border-l-8 border-blue-600 reveal-left">
-                        <h3 class="text-xl font-bold mb-2">Realistic Game</h3>
-                        <p class="opacity-80">To recreate the world in a digital environment. Not just a game, but a fully-fledged life simulation goal.</p>
-                    </div>
-                    <div class="glass-card p-7 rounded-3xl border-l-8 border-purple-500 reveal-right">
-                        <h3 class="text-xl font-bold mb-2">BIG BANG</h3>
-                        <p class="opacity-80">An innovation centre that aims to analyse humanity's historical inventions and generate ideas to save the future.</p>
-                    </div>
-                </div>
-            `,
-            contact: `
-                <div class="max-w-2xl mx-auto glass-card p-8 rounded-3xl text-center reveal">
-                    <h2 class="text-3xl font-bold mb-6">Get in Touch</h2>
-                    <p class="mb-8 opacity-70">Reach out to me about your projects or just to say hello.</p>
-                    <div class="grid gap-4 text-left">
-                        <a href="html/linktree.html" target="_blank" class="flex items-center justify-between p-5 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors border border-white/10 group">
-                            <div class="flex items-center"><i class="fas fa-link text-emerald-400 mr-4 text-xl"></i> <span>Linktree</span></div>
-                            <i class="fas fa-chevron-right opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                        </a>
-                        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=burakbilec123@gmail.com" target="_blank" class="flex items-center justify-between p-5 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors border border-white/10 group">
-                            <div class="flex items-center"><i class="fas fa-envelope text-red-400 mr-4 text-xl"></i> <span>Gmail</span></div>
-                            <i class="fas fa-chevron-right opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                        </a>
-                        <a href="https://instagram.com/burak_msz/" target="_blank" class="flex items-center justify-between p-5 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors border border-white/10 group">
-                            <div class="flex items-center"><i class="fab fa-instagram text-pink-500 mr-4 text-xl"></i> <span>@burak_msz</span></div>
-                            <i class="fas fa-chevron-right opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                        </a>
-                        <a href="https://youtube.com/@msz-burak" target="_blank" class="flex items-center justify-between p-5 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors border border-white/10 group">
-                            <div class="flex items-center"><i class="fab fa-youtube text-red-600 mr-4 text-xl"></i> <span>MSZ Burak</span></div>
-                            <i class="fas fa-chevron-right opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                        </a>
-                    </div>
-                </div>
-                <div class="max-w-2xl mx-auto">
-                    ${mszTeamCard('contact')}
-                </div>
-            `,
-            html: `
-                <div class="space-y-8">
-                    <div class="text-center reveal">
-                        <h2 class="text-3xl md:text-4xl font-bold mb-3 flex items-center justify-center gap-3"><i class="fab fa-html5 text-orange-500"></i> HTML Demos</h2>
-                        <p class="text-base md:text-lg opacity-80 max-w-2xl mx-auto leading-relaxed">Hello, you can see the HTML demos I have created here. I can adapt them for you and build your website.</p>
-                    </div>
-                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                        ${[
-                            {title: "CV", file: "html/ito.chef.html", img: "https://st2.depositphotos.com/1967477/8956/v/450/depositphotos_89562614-stock-illustration-cartoon-funny-italian-chef-cartoon.jpg", icon: "fa-utensils"},
-                            {title: "Restaurant", file: "html/restoran.html", img: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&h=400&fit=crop&crop=center", icon: "fa-utensils"},
-                            {title: "Barber", file: "html/berber.html", img: "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=600&h=400&fit=crop&crop=center", icon: "fa-cut"},
-                            {title: "Sports", file: "html/spor.html", img: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&h=400&fit=crop&crop=center", icon: "fa-dumbbell"},
-                            {title: "Real Estate", file: "html/emlak.html", img: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=600&h=400&fit=crop&crop=center", icon: "fa-building"},
-                            {title: "Photographer", file: "html/fotoğrafçı.html", img: "https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=600&h=400&fit=crop&crop=center", icon: "fa-camera"}
-                        ].map((item, index) => `
-                            <div class="glass-card rounded-2xl overflow-hidden group transition-transform hover:scale-[1.02] hover:shadow-xl hover:shadow-blue-500/10 reveal-scale" style="transition-delay: ${index * 0.06}s">
-                                <div class="relative overflow-hidden h-44">
-                                    <img src="${item.img}" alt="${item.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                                    <div class="absolute top-3 left-3 bg-white/20 backdrop-blur-md rounded-full px-3 py-1 text-xs font-bold text-white flex items-center gap-1.5"><i class="fas ${item.icon}"></i> ${item.title}</div>
-                                </div>
-                                <div class="p-4 flex items-center justify-between">
-                                    <div><h3 class="text-lg font-bold">${item.title}</h3><p class="text-xs opacity-60">HTML demo</p></div>
-                                    <a href="${item.file}" target="_blank" class="btn-primary text-sm py-1.5 px-4">View <i class="fas fa-arrow-right text-xs"></i></a>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                    <div class="text-center pt-4 opacity-60 text-sm reveal"><i class="fas fa-external-link-alt mr-1"></i> Opens in a new tab when clicked.</div>
-                </div>
-            `,
-            jobs: `
-                <div class="max-w-5xl mx-auto">
-                    <div class="text-center mb-10 reveal">
-                        <h2 class="text-3xl md:text-4xl font-bold mb-3 flex items-center justify-center gap-3"><i class="fas fa-briefcase text-blue-500"></i> Part-time Jobs</h2>
-                        <p class="text-base md:text-lg opacity-70 max-w-2xl mx-auto">Open positions and freelance opportunities. Contact me for collaboration!</p>
-                    </div>
-
-                    <div class="grid md:grid-cols-2 gap-8">
-                        <div class="job-card reveal-scale">
-                            <img class="job-img" src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=600&h=300&fit=crop&crop=center" alt="Web Development">
-                            <div class="job-title">🌐 Web Development</div>
-                            <div class="job-desc">
-                                I need a team for MSZ. A programmer, a content creator. They should have at least B1 level English proficiency. If you want to work on the MSZ team, send an Instagram DM. Only Turkish youths.
-                            </div>
-                            <div class="job-price">
-                                <i class="fas fa-tag"></i> Go to Instagram for details
-                            </div>
-                            <div class="job-contact">
-                                <a href="https://instagram.com/burak_msz" target="_blank">
-                                    <i class="fab fa-instagram"></i> DM on Instagram
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="text-center mt-10 opacity-50 text-sm reveal">
-                        <i class="fas fa-info-circle mr-1"></i> Custom projects available. DM for details.
-                    </div>
-                </div>
-            `
-        };
-
-        // ========== BAD WORDS FILTER (kept for compatibility) ==========
-        const badWords = ['amk', 'siktir', 'orospu', 'piç', 'mal', 'gerizekalı', 'aptal', 'salak', 'embesil', 'ibne', 'göt', 'sik', 'yarrak', 'am', 'fuck', 'shit', 'bitch', 'asshole', 'dick', 'porn', 'sex', 'nude', 'pussy', 'cunt', 'motherfucker'];
-        function filterBadWords(text) {
-            let filtered = text;
-            badWords.forEach(word => {
-                const regex = new RegExp('\\b' + word + '\\b|' + word, 'gi');
-                filtered = filtered.replace(regex, '*****');
-            });
-            return filtered;
-        }
-        function containsBadWords(text) {
-            const lower = text.toLowerCase();
-            return badWords.some(word => lower.includes(word));
-        }
-
-        // ========== RENDER EXPERIENCES ==========
-
-function renderExperiences() {
-    const grid = document.getElementById('projectGrid');
-    if (!grid) return;
-
-    let filtered = allProjects;
-    if (activeCategory !== "all") {
-        filtered = allProjects.filter(p => p.category === activeCategory);
-    }
-
-    grid.innerHTML = filtered.map((p, i) => {
-        const badgeHtml = p.badge === 'soon'
-            ? '<span class="project-badge soon">Coming Soon</span>'
-            : p.badge === 'new'
-                ? '<span class="project-badge new-badge">✨ New</span>'
-                : p.badge === 'hot'
-                    ? '<span class="project-badge hot-badge">🔥 Hot</span>'
-                    : '';
-
-        const isDisabled = p.link === '#';
-
-        return `
-            <div class="project-card reveal-scale"
-                 style="transition-delay: ${Math.min(i * 0.05, 0.5)}s"
-                 onclick="${isDisabled ? '' : `window.open('${p.link}', '_blank')`}">
-
-                ${badgeHtml}
-
-                ${p.image
-                    ? `<img src="${p.image}" alt="${p.title}" class="project-icon-img" loading="lazy">`
-                    : `<i class="fas ${p.icon} project-icon"></i>`
-                }
-
-                <div class="project-title">${p.title}</div>
-                <div class="project-desc">${p.desc}</div>
-
-                <div class="project-link ${isDisabled ? 'opacity-40' : ''}">
-                    ${isDisabled
-                        ? '<i class="fas fa-clock"></i> Coming Soon'
-                        : `Explore <i class="fas fa-arrow-right"></i>`
-                    }
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    document.querySelectorAll('.category-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.category === activeCategory);
-    });
-
-    requestAnimationFrame(() => {
-        runScrollReveal();
-    });
+function applySettings(){
+  const root = document.documentElement;
+  root.setAttribute("data-theme", settings.theme);
+  root.setAttribute("data-quality", settings.quality);
+  document.body.classList.toggle("anim-on", settings.anim);
+  document.body.classList.toggle("anim-off", !settings.anim);
+  document.getElementById("animToggle").classList.toggle("on", settings.anim);
+  document.querySelectorAll("#qualitySeg button").forEach(b => b.classList.toggle("on", b.dataset.q === settings.quality));
+  document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === settings.theme));
+  if (!settings.anim) document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
 }
 
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(window._t); window._t = setTimeout(() => t.classList.remove("show"), 1700);
+}
 
-        // ========== UI FUNCTIONS ==========
-        function updateUI(page) {
-            const content = document.getElementById('app-content');
-            content.innerHTML = pages[page] || pages.home;
-            window.scrollTo({ top: 0, behavior: animationsEnabled ? 'smooth' : 'auto' });
-            
-            const instaBtn = document.getElementById('instaFloat');
-            if (instaBtn) {
-                instaBtn.style.display = (page === 'jobs') ? 'flex' : 'none';
-            }
+function toggleAnim(){
+  settings.anim = !settings.anim; saveSettings(); applySettings();
+  toast(settings.anim ? "✨ Animations on" : "Animations off");
+  observeReveals();
+}
 
-            if (page === 'experiences') {
-                activeCategory = 'all';
-                renderExperiences();
-            } else {
-                // Auto-apply reveal to rendered cards
-                setTimeout(() => {
-                    autoApplyReveal();
-                    runScrollReveal();
-                }, 50);
-            }
-        }
+let currentPage = "home";
+let activeCat = "all";
 
-        function toggleMenu() {
-            document.getElementById('mobile-menu').classList.toggle('translate-x-full');
-        }
+function buildNav(){
+  document.getElementById("desktopNav").innerHTML = PAGES.map(p => `<button data-page="${p.id}">${p.highlight ? "💼 " : ""}${p.label}</button>`).join("");
+  document.getElementById("mobileNav").innerHTML = PAGES.map(p => `<button data-page="${p.id}">${p.label}</button>`).join("");
+}
+function setActiveNav(){
+  document.querySelectorAll("nav.main button").forEach(b => b.classList.toggle("active", b.dataset.page === currentPage));
+  document.getElementById("insta").classList.toggle("show", currentPage === "jobs");
+}
 
-        // ========== NEWS FUNCTIONS ==========
-        function getTagHtml(tag) {
-            if (!tag) return '';
-            const tags = {
-                hot: '<span class="news-item-tag hot">🔥 Hot</span>',
-                new: '<span class="news-item-tag new">✨ New</span>',
-                update: '<span class="news-item-tag update">🔄 Update</span>'
-            };
-            return tags[tag] || '';
-        }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-        function modalAc(item) {
-            const modal = document.getElementById('newsModal');
-            document.getElementById('modalImg').src = item.image || 'https://via.placeholder.com/60x60/3b82f6/ffffff?text=MSZ';
-            document.getElementById('modalImg').alt = item.title;
-            document.getElementById('modalTitle').textContent = item.title;
-            document.getElementById('modalDesc').textContent = item.detail || item.summary || 'No details available.';
-            document.getElementById('modalDateText').textContent = new Date(item.date).toLocaleDateString('en-GB');
-            
-            const linkBtn = document.getElementById('modalLink');
-            if (item.link && item.link !== '#' && item.link !== 'https://...') {
-                linkBtn.href = item.link;
-                linkBtn.classList.remove('disabled');
-                linkBtn.innerHTML = '<i class="fas fa-external-link-alt"></i> View Details';
-            } else {
-                linkBtn.href = '#';
-                linkBtn.classList.add('disabled');
-                linkBtn.innerHTML = '<i class="fas fa-link"></i> No Link';
-            }
-            
-            modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
+const views = {
+  home(){ return `
+    <section class="hero">
+      <span class="eyebrow reveal">Welcome</span>
+      <h1 class="reveal">Hello, I'm <span class="grad">Burak</span>.</h1>
+      <p class="reveal">A technology enthusiast coding the future. I work on web development, game design and every corner of the digital world.</p>
+      <div class="hero-actions reveal">
+        <button class="btn" data-page="experiences">View projects <i class="fas fa-arrow-right"></i></button>
+        <button class="btn ghost" data-page="contact">Get in touch</button>
+      </div>
+      <div class="stats">
+        <div class="stat glass reveal"><b>${PROJECTS.length}+</b><span>Projects</span></div>
+        <div class="stat glass reveal"><b>5</b><span>Categories</span></div>
+        <div class="stat glass reveal"><b>∞</b><span>Ideas</span></div>
+      </div>
+    </section>`; },
 
-        function modalKapat() {
-            const modal = document.getElementById('newsModal');
-            modal.classList.remove('active');
-            document.body.style.overflow = '';
-        }
+  about(){ return `
+    <h2 class="section-title reveal">About me</h2>
+    <p class="section-sub reveal">The person behind the projects.</p>
+    <div class="two">
+      <div class="panel glass reveal">
+        <h3>Who I am</h3>
+        <p>I'm a developer who has stepped into the coding world and keeps improving every day. My English is at B1–B2 level and I can comfortably read technical documentation.</p>
+        <p>I'm active in many areas: game development, music production, YouTube content and web design.</p>
+      </div>
+      <div class="vision reveal">
+        <h3>MSZ Vision</h3>
+        <p>Above all, unshakeable discipline is required. MSZ is a vision I have set to build the world's best designs and technologies.</p>
+      </div>
+    </div>`; },
 
-        function haberleriGoster() {
-            const list = document.getElementById('newsList');
-            const badge = document.getElementById('newsBadge');
-            
-            if (!news || news.length === 0) {
-                list.innerHTML = `<div class="news-empty"><i class="fas fa-newspaper text-4xl mb-3 opacity-30"></i><p>No news available.</p></div>`;
-                badge.textContent = '0';
-                return;
-            }
+  experiences(){ return `
+    <h2 class="section-title reveal">Experience</h2>
+    <p class="section-sub reveal">Browse my projects by category.</p>
+    <div class="tabs reveal" id="tabs">
+      ${CATS.map(c => `<button class="tab ${c.id === activeCat ? "active" : ""}" data-cat="${c.id}"><i class="fas ${c.icon}"></i>${c.label}</button>`).join("")}
+    </div>
+    <div class="grid" id="projGrid"></div>`; },
 
-            const sorted = [...news].sort((a, b) => new Date(b.date) - new Date(a.date));
-            const shown = sorted.slice(0, 8);
-            badge.textContent = news.length;
+  portfolio(){ return `
+    <h2 class="section-title reveal">MSZ Future Goals</h2>
+    <p class="section-sub reveal">Where this is all heading.</p>
+    <div class="stack">
+      <div class="goal glass reveal"><h3>Realistic game</h3><p>To recreate the world in a digital environment. Not just a game, but a full life simulation.</p></div>
+      <div class="goal glass alt reveal"><h3>BIG BANG</h3><p>An innovation centre that studies humanity's historical inventions and generates ideas to save the future.</p></div>
+    </div>`; },
 
-            list.innerHTML = shown.map((item) => {
-                const imgSrc = item.image && item.image !== '' ? item.image : 'https://via.placeholder.com/60x60/3b82f6/ffffff?text=MSZ';
-                return `
-                    <div class="news-item" onclick="modalAc(news.find(h => h.id === ${item.id}))">
-                        <img src="${imgSrc}" class="news-item-img" alt="News image" loading="lazy" onerror="this.src='https://via.placeholder.com/60x60/3b82f6/ffffff?text=MSZ'">
-                        <div class="news-item-content">
-                            ${getTagHtml(item.tag)}
-                            <div class="news-item-title">${item.title || 'Untitled'}</div>
-                            <div class="news-item-desc">${item.summary || 'No summary'}</div>
-                            <div class="news-item-date">
-                                <i class="far fa-clock"></i> ${item.date ? new Date(item.date).toLocaleDateString('en-GB') : 'No date'}
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+  contact(){ return `
+    <h2 class="section-title reveal">Get in touch</h2>
+    <p class="section-sub reveal">Reach out about your projects, or just to say hello.</p>
+    <div class="links">
+      <a class="link-row glass reveal" href="html/linktree.html" target="_blank"><span class="l"><i class="fas fa-link" style="color:#34d399"></i>Linktree</span><i class="fas fa-chevron-right" style="opacity:.4"></i></a>
+      <a class="link-row glass reveal" href="https://mail.google.com/mail/?view=cm&to=burakbilec123%40gmail.com" target="_blank" rel="noopener"><span class="l"><i class="fas fa-envelope" style="color:#f87171"></i>Gmail</span><i class="fas fa-chevron-right" style="opacity:.4"></i></a>
+      <a class="link-row glass reveal" href="https://instagram.com/burak_msz/" target="_blank" rel="noopener"><span class="l"><svg class="svg-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ec4899" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#ec4899" stroke="none"/></svg>@burak_msz</span><i class="fas fa-chevron-right" style="opacity:.4"></i></a>
+      <a class="link-row glass reveal" href="https://youtube.com/@msz-burak" target="_blank" rel="noopener"><span class="l"><svg class="svg-ico" viewBox="0 0 24 24" width="22" height="20" fill="none" stroke="#ef4444" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="#ef4444" stroke="none"/></svg>MSZ Burak</span><i class="fas fa-chevron-right" style="opacity:.4"></i></a>
+    </div>`; },
 
-        // ========== EVENT LISTENERS ==========
-        document.getElementById('menu-btn').addEventListener('click', toggleMenu);
-        document.getElementById('close-menu').addEventListener('click', toggleMenu);
-        document.getElementById('logo-theme-toggle').addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-        });
+  html(){ return `
+    <h2 class="section-title reveal"><i class="fab fa-html5" style="color:#f97316"></i> HTML Demos</h2>
+    <p class="section-sub reveal">Demos I have built. I can adapt them and build your website.</p>
+    <div class="grid">
+      ${HTML_DEMOS.map(d => `
+        <a class="card reveal" href="${d.file}" target="_blank">
+          <img class="thumb" src="${d.img}" alt="${esc(d.title)}" loading="lazy">
+          <h3>${esc(d.title)}</h3>
+          <p>HTML demo</p>
+          <span class="go">View <i class="fas fa-arrow-right"></i></span>
+        </a>`).join("")}
+    </div>`; },
 
-        document.getElementById('newsModal').addEventListener('click', function(e) {
-            if (e.target === this) modalKapat();
-        });
+  jobs(){ return `
+    <div style="text-align:center;margin-bottom:34px" class="reveal">
+      <h2 class="section-title"><i class="fas fa-briefcase" style="color:var(--accent)"></i> Part-time jobs</h2>
+      <p class="section-sub" style="margin:0 auto">Open positions and freelance opportunities. Contact me to collaborate.</p>
+    </div>
+    <div class="job glass reveal">
+      <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=900&h=400&fit=crop" alt="Web development">
+      <h3>🌐 Web development</h3>
+      <p>I need a team for MSZ: a programmer and a content creator. They should have at least B1-level English. If you want to work on the MSZ team, send an Instagram DM. Turkish youth only.</p>
+      <span class="pill">Details on Instagram</span>
+      <a class="btn" href="https://instagram.com/burak_msz" target="_blank" style="align-self:flex-start">DM on Instagram</a>
+    </div>
+    <p class="reveal" style="text-align:center;margin-top:30px;color:var(--muted);font-size:14px"><i class="fas fa-info-circle"></i> Custom projects available. DM for details.</p>`; }
+};
 
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') modalKapat();
-        });
+function renderProjects(){
+  const list = activeCat === "all" ? PROJECTS : PROJECTS.filter(p => p.cat === activeCat);
+  const grid = document.getElementById("projGrid");
+  if (!grid) return;
+  const badgeName = { new:"New", hot:"Hot", soon:"Soon", update:"Updated" };
+  grid.innerHTML = list.map((p, i) => {
+    const soon = p.link === "#";
+    const badge = p.badge ? `<span class="badge ${p.badge}">${badgeName[p.badge]}</span>` : "";
+    const media = p.image ? `<img class="thumb" src="${p.image}" alt="${esc(p.title)}" loading="lazy">` : `<i class="fas ${p.icon} ic"></i>`;
+    const ver = p.ver ? ` <small style="font-weight:600;opacity:.6">${p.ver}</small>` : "";
+    return `
+      <a class="card reveal ${soon ? "disabled" : ""}" href="${soon ? "#" : p.link}" ${soon ? "" : 'target="_blank"'} style="transition-delay:${Math.min(i * 0.04, 0.4)}s">
+        ${badge}${media}
+        <h3>${esc(p.title)}${ver}</h3>
+        <p>${esc(p.desc)}</p>
+        <span class="go">${soon ? '<i class="fas fa-clock"></i> Coming soon' : 'Explore <i class="fas fa-arrow-right"></i>'}</span>
+      </a>`;
+  }).join("");
+  observeReveals();
+}
 
-        const newsTrigger = document.getElementById('newsTrigger');
-        const newsPanel = document.getElementById('newsPanel');
-        const newsClose = document.getElementById('newsClose');
+function go(page){
+  currentPage = views[page] ? page : "home";
+  const app = document.getElementById("app");
+  app.classList.remove("page-enter");
+  app.innerHTML = views[currentPage]();
+  void app.offsetWidth;
+  app.classList.add("page-enter");
+  if (currentPage === "experiences") renderProjects();
+  setActiveNav();
+  window.scrollTo({ top:0, behavior: settings.anim ? "smooth" : "auto" });
+  observeReveals();
+  history.replaceState(null, "", "#" + currentPage);
+}
 
-        newsTrigger.addEventListener('click', () => {
-            newsPanel.classList.toggle('active');
-            if (newsPanel.classList.contains('active')) {
-                haberleriGoster();
-            }
-        });
+let io = null;
+function observeReveals(){
+  if (!settings.anim){ document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")); return; }
+  if (io) io.disconnect();
+  io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold:0.1, rootMargin:"0px 0px -30px 0px" });
+  document.querySelectorAll(".reveal:not(.in)").forEach(el => io.observe(el));
+}
 
-        newsClose.addEventListener('click', () => {
-            newsPanel.classList.remove('active');
-        });
+function openNews(item){
+  const img = document.getElementById("mImg");
+  img.src = item.image || ""; img.style.display = item.image ? "block" : "none";
+  document.getElementById("mTitle").textContent = item.title;
+  document.getElementById("mDesc").textContent = item.detail || item.summary;
+  const link = document.getElementById("mLink");
+  link.href = item.link; link.style.display = item.link ? "inline-flex" : "none";
+  document.getElementById("newsModal").classList.add("open");
+}
+function renderNews(){
+  const sorted = [...NEWS].sort((a, b) => new Date(b.date) - new Date(a.date));
+  document.getElementById("newsCount").textContent = NEWS.length;
+  document.getElementById("newsList").innerHTML = sorted.map(n => `
+    <div class="news-item" data-news="${n.id}">
+      ${n.image ? `<img src="${n.image}" alt="">` : `<div class="thumbph"><i class="fas ${n.icon}"></i></div>`}
+      <div style="min-width:0;flex:1">
+        <div class="t">${esc(n.title)}</div>
+        <div class="d">${esc(n.summary)}</div>
+        <div class="m">${new Date(n.date).toLocaleDateString("en-GB")} · ${n.tag.toUpperCase()}</div>
+      </div>
+    </div>`).join("");
+}
 
-        document.addEventListener('click', (e) => {
-            if (newsPanel.classList.contains('active')) {
-                if (!newsPanel.contains(e.target) && !newsTrigger.contains(e.target)) {
-                    newsPanel.classList.remove('active');
-                }
-            }
-        });
+document.addEventListener("click", e => {
+  const pageBtn = e.target.closest("[data-page]");
+  if (pageBtn){ go(pageBtn.dataset.page); closeMenu(); return; }
+  const cat = e.target.closest("[data-cat]");
+  if (cat){
+    activeCat = cat.dataset.cat;
+    document.querySelectorAll("#tabs .tab").forEach(t => t.classList.toggle("active", t.dataset.cat === activeCat));
+    renderProjects(); return;
+  }
+  const n = e.target.closest("[data-news]");
+  if (n){ openNews(NEWS.find(x => x.id == n.dataset.news)); return; }
+  const np = document.getElementById("newsPanel");
+  if (np.classList.contains("open") && !np.contains(e.target) && !document.getElementById("newsFab").contains(e.target)) np.classList.remove("open");
+});
 
-        // Keyboard shortcut: press "A" to toggle animations
-        document.addEventListener('keydown', (e) => {
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-            if (e.key === 'a' || e.key === 'A') {
-                if (!e.ctrlKey && !e.metaKey) {
-                    toggleAnimations();
-                }
-            }
-        });
+document.getElementById("logo").onclick = () => go("home");
+document.getElementById("menuBtn").onclick = () => document.getElementById("mmenu").classList.add("open");
+document.getElementById("closeMenu").onclick = closeMenu;
+function closeMenu(){ document.getElementById("mmenu").classList.remove("open"); }
 
-        // ========== INIT ==========
-        window.onload = () => {
-            applyAnimationState();
-            updateUI('home');
-            document.getElementById('newsBadge').textContent = news.length;
-            haberleriGoster();
+document.getElementById("newsFab").onclick = () => document.getElementById("newsPanel").classList.toggle("open");
+document.getElementById("newsClose").onclick = () => document.getElementById("newsPanel").classList.remove("open");
 
-            // Ensure reveal classes applied on home load
-            setTimeout(() => {
-                autoApplyReveal();
-                runScrollReveal();
-            }, 100);
-        };
-    </script>
+const closeNews = () => document.getElementById("newsModal").classList.remove("open");
+document.getElementById("modalX").onclick = closeNews;
+document.getElementById("mClose").onclick = closeNews;
+document.getElementById("newsModal").addEventListener("click", e => { if (e.target.id === "newsModal") closeNews(); });
+
+const closeSet = () => document.getElementById("settingsModal").classList.remove("open");
+document.getElementById("openSettings").onclick = () => document.getElementById("settingsModal").classList.add("open");
+document.getElementById("setX").onclick = closeSet;
+document.getElementById("settingsModal").addEventListener("click", e => { if (e.target.id === "settingsModal") closeSet(); });
+document.getElementById("animToggle").onclick = toggleAnim;
+document.querySelectorAll("#qualitySeg button").forEach(b => b.onclick = () => {
+  settings.quality = b.dataset.q; saveSettings(); applySettings(); toast("Graphics: " + b.textContent.trim());
+});
+document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => {
+  settings.theme = b.dataset.t; saveSettings(); applySettings();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ closeNews(); closeSet(); closeMenu(); document.getElementById("newsPanel").classList.remove("open"); }
+  if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) toggleAnim();
+});
+
+window.addEventListener("scroll", () => {
+  document.getElementById("hdr").classList.toggle("scrolled", window.scrollY > 40);
+}, { passive:true });
+
+loadSettings();
+applySettings();
+buildNav();
+renderNews();
+const startPage = (location.hash || "#home").slice(1);
+go(views[startPage] ? startPage : "home");
+</script>
 </body>
 </html>
